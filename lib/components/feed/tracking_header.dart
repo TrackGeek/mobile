@@ -160,6 +160,7 @@ class _TrackingSection extends StatelessWidget {
                           key: ValueKey('${items[i].type}:${items[i].mediaId}'),
                           item: items[i],
                           progress: progress,
+                          canEdit: true,
                           onTap: () => Navigator.of(context).push(
                             MaterialPageRoute(
                               settings: RouteSettings(

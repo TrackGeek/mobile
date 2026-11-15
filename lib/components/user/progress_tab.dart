@@ -721,6 +721,7 @@ class _UserProgressTabState extends State<UserProgressTab>
                       ),
                       item: item,
                       progress: widget.progress,
+                      canEdit: widget.session.user?.id == widget.userId,
                       onIncrement: _load,
                       onTap: () =>
                           widget.onOpenMedia?.call(item.type, item.detailId),

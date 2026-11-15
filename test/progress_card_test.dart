@@ -49,6 +49,7 @@ void main() {
                     current: 2,
                   ),
                   progress: service,
+                  canEdit: true,
                   onTap: () => navigations++,
                 ),
               ),
