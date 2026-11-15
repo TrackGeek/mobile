@@ -3,6 +3,7 @@ import 'package:hugeicons/hugeicons.dart';
 
 import '../../utils/video_links.dart';
 import '../media/smooth_image.dart';
+import '../media/youtube_video_player.dart';
 
 class TrailerCard extends StatelessWidget {
   const TrailerCard({super.key, required this.video, required this.onTap});
@@ -12,6 +13,12 @@ class TrailerCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    if (video.provider == 'YouTube') {
+      return ClipRRect(
+        borderRadius: BorderRadius.circular(12),
+        child: YoutubeVideoPlayer(videoId: video.id),
+      );
+    }
     final theme = Theme.of(context);
     final thumb = videoThumbnailUrl(video);
     return InkWell(

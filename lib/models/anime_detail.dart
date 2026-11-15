@@ -327,6 +327,17 @@ class AnimeDetail {
     );
   }
 
+  String get romajiTitle {
+    for (final type in ['Romaji', 'Default']) {
+      for (final entry in titles) {
+        if (entry.type == type && entry.title.trim().isNotEmpty) {
+          return entry.title;
+        }
+      }
+    }
+    return title;
+  }
+
   String? get englishTitle {
     for (final entry in titles) {
       if (entry.type == 'English') return entry.title;

@@ -11,6 +11,15 @@ void setNumberLocale(String languageTag) {
 }
 
 extension NumX on num {
+  double get roundedToHalf => (this * 2).round() / 2;
+
+  String humanizedHalfHours() {
+    final rounded = roundedToHalf;
+    final whole = rounded.floor();
+    if (rounded == whole) return whole.humanizedCount();
+    return whole == 0 ? '½' : '${whole.humanizedCount()}½';
+  }
+
   String humanizedCount({int? decimalDigits}) =>
       NumberFormat.decimalPatternDigits(
         locale: numberLocale,

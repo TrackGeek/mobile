@@ -259,8 +259,9 @@ class _TrackGeekShellState extends State<TrackGeekShell>
     );
   }
 
-  void _openSettings() {
-    Navigator.of(context).push(
+  Future<void> _openSettings() async {
+    final previousTitleLanguage = widget.session.user?.animeMangaTitleLanguage;
+    await Navigator.of(context).push(
       MaterialPageRoute<void>(
         settings: const RouteSettings(name: '/settings'),
         builder: (_) => SettingsPage(
@@ -271,6 +272,14 @@ class _TrackGeekShellState extends State<TrackGeekShell>
         ),
       ),
     );
+    if (mounted &&
+        previousTitleLanguage != widget.session.user?.animeMangaTitleLanguage) {
+      setState(() {
+        for (var index = 0; index < _pageKeys.length; index++) {
+          _pageKeys[index] = GlobalKey();
+        }
+      });
+    }
   }
 
   void _openUser(String username) {

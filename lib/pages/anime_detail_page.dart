@@ -8,6 +8,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../styles/tg_theme.dart';
 import '../components/details/community_stats.dart';
 import '../components/details/detail_overview.dart';
+import '../components/details/more_options_trigger.dart';
 import '../components/details/detail_review_card.dart';
 import '../components/details/detail_widgets.dart';
 import '../components/details/external_links_row.dart';
@@ -731,16 +732,9 @@ class _AnimeDetailPageState extends State<AnimeDetailPage> {
             ],
           ),
           const SizedBox(height: 10),
-          SizedBox(
-            width: double.infinity,
-            child: OutlinedButton.icon(
-              onPressed: _openMoreOptions,
-              icon: const HugeIcon(
-                icon: HugeIcons.strokeRoundedMenu02,
-                size: 16,
-              ),
-              label: Text(context.t('library:moreOptions')),
-            ),
+          MoreOptionsTrigger(
+            status: _progress?.status,
+            onPressed: _openMoreOptions,
           ),
         ],
         const SizedBox(height: 14),
@@ -1020,7 +1014,7 @@ class _AnimeDetailPageState extends State<AnimeDetailPage> {
               mediaType: MediaType.anime,
               malId: anime.malId,
               title: anime.englishTitle ?? anime.title,
-              titleRomaji: anime.title,
+              titleRomaji: anime.romajiTitle,
               episode: nextWatchEpisode(_watchedEpisodes),
             ),
             onManage: widget.env.onOpenSettings,

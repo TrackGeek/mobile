@@ -12,6 +12,7 @@ import 'settings_card.dart';
 import '../../utils/haptics.dart';
 import '../../utils/adaptive_sheet_route.dart';
 import '../layout/bottom_padding.dart';
+import '../layout/spring_sheet.dart';
 
 const _typeIcons = {
   MediaType.movie: HugeIcons.strokeRoundedClapperboard,
@@ -175,6 +176,72 @@ class _PreferencesSectionState extends State<PreferencesSection> {
               enabled: !_pending,
               onTap: () => _pickTimezone(context),
             ),
+            const SizedBox(height: 16),
+            SettingsFieldLabel(
+              context.t('settings:preferences.defaultSearchType.title'),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              context.t('settings:preferences.defaultSearchType.description'),
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: 6),
+            DropdownButtonFormField<MediaType>(
+              key: ValueKey(
+                '${widget.session.user?.defaultSearchType}-$_pending',
+              ),
+              initialValue:
+                  _typeFromApi(
+                    widget.session.user?.defaultSearchType ?? 'Movie',
+                  ) ??
+                  MediaType.movie,
+              decoration: InputDecoration(
+                labelText: context.t(
+                  'settings:preferences.defaultSearchType.title',
+                ),
+              ),
+              items: [
+                for (final type in MediaType.values)
+                  DropdownMenuItem(
+                    value: type,
+                    child: Text(context.t(_typeLabels[type]!)),
+                  ),
+              ],
+              onChanged: _pending
+                  ? null
+                  : (value) {
+                      if (value == null) return;
+                      HapticsHelper.selection();
+                      _patch({'defaultSearchType': _typeApiNames[value]!});
+                    },
+            ),
+            const SizedBox(height: 16),
+            SettingsFieldLabel(
+              context.t('settings:preferences.animeMangaTitleLanguage.title'),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              context.t(
+                'settings:preferences.animeMangaTitleLanguage.description',
+              ),
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: 6),
+            _SelectTile(
+              value: _titleLanguageLabel(
+                context,
+                widget.session.user?.animeMangaTitleLanguage ?? 'romaji',
+              ),
+              placeholder: context.t(
+                'settings:preferences.animeMangaTitleLanguage.title',
+              ),
+              enabled: !_pending,
+              onTap: () => _pickTitleLanguage(context),
+            ),
           ],
         ),
         const SizedBox(height: 16),
@@ -212,6 +279,53 @@ class _PreferencesSectionState extends State<PreferencesSection> {
           ],
         ),
       ],
+    );
+  }
+
+  String _titleLanguageLabel(BuildContext context, String language) =>
+      context.t(
+        language == 'english'
+            ? 'common:languages.enUS'
+            : 'settings:preferences.animeMangaTitleLanguage.$language',
+      );
+
+  void _pickTitleLanguage(BuildContext context) {
+    FocusManager.instance.primaryFocus?.unfocus();
+    showSpringBottomSheet<void>(
+      context: context,
+      builder: (sheetContext) => Material(
+        type: MaterialType.transparency,
+        child: Padding(
+          padding: EdgeInsets.only(bottom: BottomPadding.of(context)),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (final language in ['romaji', 'native', 'english'])
+                ListTile(
+                  title: Text(_titleLanguageLabel(context, language)),
+                  selected:
+                      language ==
+                      (widget.session.user?.animeMangaTitleLanguage ??
+                          'romaji'),
+                  trailing:
+                      language ==
+                          (widget.session.user?.animeMangaTitleLanguage ??
+                              'romaji')
+                      ? Icon(
+                          Icons.check,
+                          color: Theme.of(context).colorScheme.primary,
+                        )
+                      : null,
+                  onTap: () {
+                    HapticsHelper.selection();
+                    Navigator.of(sheetContext).pop();
+                    _patch({'animeMangaTitleLanguage': language});
+                  },
+                ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 

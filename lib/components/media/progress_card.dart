@@ -17,12 +17,14 @@ class ProgressCard extends StatefulWidget {
     super.key,
     required this.item,
     required this.progress,
+    required this.canEdit,
     required this.onTap,
     this.onIncrement,
   });
 
   final ProgressItem item;
   final ProgressService progress;
+  final bool canEdit;
   final VoidCallback onTap;
   final VoidCallback? onIncrement;
 
@@ -34,7 +36,7 @@ class _ProgressCardState extends State<ProgressCard> {
   bool _busy = false;
 
   Future<void> _increment() async {
-    if (_busy) return;
+    if (_busy || !widget.canEdit) return;
     setState(() => _busy = true);
     try {
       await widget.progress.increment(widget.item);
@@ -176,7 +178,7 @@ class _ProgressCardState extends State<ProgressCard> {
                                   ),
                                 ),
                               ),
-                              if (active)
+                              if (active && widget.canEdit)
                                 GestureDetector(
                                   onTap: () {},
                                   child: IconButton(

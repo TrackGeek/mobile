@@ -3,11 +3,11 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:hugeicons/hugeicons.dart';
 import 'package:share_plus/share_plus.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../styles/tg_theme.dart';
 import '../components/details/community_stats.dart';
 import '../components/details/detail_overview.dart';
+import '../components/details/more_options_trigger.dart';
 import '../components/details/detail_review_card.dart';
 import '../components/details/detail_widgets.dart';
 import '../components/details/external_links_row.dart';
@@ -50,6 +50,8 @@ import '../utils/watch_links.dart';
 import '../utils/watch_time.dart';
 import 'company_page.dart';
 import 'media_detail_page.dart';
+import 'anime_detail_page.dart';
+import '../services/anime_mapping_service.dart';
 import 'person_page.dart';
 import '../components/layout/edgy.dart';
 import '../components/layout/tg_refresh_indicator.dart';
@@ -156,6 +158,15 @@ class _TvDetailPageState extends State<TvDetailPage> {
       _error = null;
     });
     try {
+      final malId = await AnimeMappingService(widget.env.api).resolve(MediaType.tv, widget.tmdbId);
+      if (!mounted) return;
+      if (malId != null) {
+        unawaited(Navigator.of(context).pushReplacement(MaterialPageRoute<void>(
+          settings: const RouteSettings(name: '/anime'),
+          builder: (_) => AnimeDetailPage(slug: malId.toString(), env: widget.env),
+        )));
+        return;
+      }
       final show = await _tv.detail(
         int.parse(widget.tmdbId),
         language: language,
@@ -664,12 +675,6 @@ class _TvDetailPageState extends State<TvDetailPage> {
     );
   }
 
-  Future<void> _openUrl(String url) async {
-    final uri = Uri.tryParse(url);
-    if (uri == null) return;
-    await launchUrl(uri, mode: LaunchMode.externalApplication);
-  }
-
   void _toast(String key) {
     key == 'api:INTERNAL_SERVER_ERROR'
         ? HapticsHelper.error()
@@ -861,16 +866,9 @@ class _TvDetailPageState extends State<TvDetailPage> {
             ],
           ),
           const SizedBox(height: 10),
-          SizedBox(
-            width: double.infinity,
-            child: OutlinedButton.icon(
-              onPressed: _openMoreOptions,
-              icon: const HugeIcon(
-                icon: HugeIcons.strokeRoundedMenu02,
-                size: 16,
-              ),
-              label: Text(context.t('library:moreOptions')),
-            ),
+          MoreOptionsTrigger(
+            status: _progress?.status,
+            onPressed: _openMoreOptions,
           ),
         ],
         if (show.status != null || release != null) ...[
@@ -1172,7 +1170,6 @@ class _TvDetailPageState extends State<TvDetailPage> {
             title: show.name,
             trailerId: show.trailerId,
             backdrops: show.backdrops,
-            onOpenUrl: _openUrl,
           ),
         ],
       ],

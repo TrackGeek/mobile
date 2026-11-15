@@ -42,7 +42,7 @@ class SearchPage extends StatefulWidget {
     required this.users,
     required this.genres,
     required this.api,
-    this.initialKind = const MediaSearchKind(MediaType.movie),
+    this.initialKind,
     this.initialFilters = const {},
     this.onOpenUser,
     this.onOpenSettings,
@@ -56,7 +56,7 @@ class SearchPage extends StatefulWidget {
   final UserService users;
   final GenreService genres;
   final ApiClient api;
-  final SearchKind initialKind;
+  final SearchKind? initialKind;
   final Map<String, String> initialFilters;
   final void Function(String username)? onOpenUser;
   final VoidCallback? onOpenSettings;
@@ -71,6 +71,8 @@ class _SearchPageState extends State<SearchPage> implements ScrollableTab {
   final _scroll = ScrollController();
   final _searchField = TextEditingController();
   final _kindButtonKey = GlobalKey();
+  bool _kindSelected = false;
+  String? _appliedDefaultSearchType;
 
   bool get _isRoot => widget.initialFilters.isEmpty;
   static const _barClearance = 96.0;
@@ -103,13 +105,36 @@ class _SearchPageState extends State<SearchPage> implements ScrollableTab {
     super.initState();
     _controller = ctrl.SearchController(
       widget.search,
-      initialKind: widget.initialKind,
+      initialKind:
+          widget.initialKind ??
+          MediaSearchKind(
+            mediaTypeFromApiName(
+                  widget.session.user?.defaultSearchType ?? 'Movie',
+                ) ??
+                MediaType.movie,
+          ),
       initialFilters: widget.initialFilters,
     );
+    _appliedDefaultSearchType = widget.session.loading
+        ? null
+        : widget.session.user?.defaultSearchType ?? 'Movie';
+    widget.session.addListener(_onSessionChanged);
     _scroll.addListener(_maybeLoadMore);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _controller.search();
     });
+  }
+
+  void _onSessionChanged() {
+    if (widget.initialKind != null || widget.session.loading) return;
+    final next = widget.session.user?.defaultSearchType ?? 'Movie';
+    if (next == _appliedDefaultSearchType) return;
+    final shouldApply = _appliedDefaultSearchType != null || !_kindSelected;
+    _appliedDefaultSearchType = next;
+    if (!shouldApply) return;
+    final type = mediaTypeFromApiName(next) ?? MediaType.movie;
+    _searchField.clear();
+    _controller.setKind(MediaSearchKind(type));
   }
 
   void _maybeLoadMore() {
@@ -120,6 +145,7 @@ class _SearchPageState extends State<SearchPage> implements ScrollableTab {
 
   @override
   void dispose() {
+    widget.session.removeListener(_onSessionChanged);
     _controller.dispose();
     _scroll.dispose();
     _searchField.dispose();
@@ -182,6 +208,7 @@ class _SearchPageState extends State<SearchPage> implements ScrollableTab {
   }
 
   void _selectKind(SearchKind kind) {
+    _kindSelected = true;
     if (kind.path == _controller.kind.path) return;
     _searchField.clear();
     _controller.setKind(kind);

@@ -7,6 +7,7 @@ import '../../models/gallery_item.dart';
 import '../../pages/media_gallery_page.dart';
 import '../../utils/video_links.dart';
 import '../media/smooth_image.dart';
+import '../media/youtube_video_player.dart';
 
 class GameMediaCarousel extends StatefulWidget {
   const GameMediaCarousel({
@@ -52,7 +53,17 @@ class _GameMediaCarouselState extends State<GameMediaCarousel> {
                 itemBuilder: (context, index) {
                   if (index < widget.game.videos.length) {
                     final video = widget.game.videos[index];
-                    final parsed = parseVideoUrl(video.videoId);
+                    final parsed =
+                        parseVideoUrl(video.videoId) ??
+                        parseVideoUrl(
+                          'https://www.youtube.com/watch?v=${video.videoId}',
+                        );
+                    if (parsed?.provider == 'YouTube') {
+                      return YoutubeVideoPlayer(
+                        videoId: parsed!.id,
+                        active: _index == index,
+                      );
+                    }
                     final thumb = parsed == null
                         ? ''
                         : videoThumbnailUrl(parsed) ?? '';

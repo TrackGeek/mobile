@@ -9,6 +9,34 @@ import 'package:trackgeek/services/api_client.dart';
 import 'package:trackgeek/services/auth_service.dart';
 
 void main() {
+  test('search preference defaults to movies and reads all media choices', () {
+    final user = {'id': 'user', 'name': 'User', 'email': 'user@example.com'};
+    expect(SessionUser.fromJson(user).defaultSearchType, 'Movie');
+    for (final type in ['Movie', 'TVShow', 'Game', 'Anime', 'Manga', 'Book']) {
+      expect(
+        SessionUser.fromJson({
+          ...user,
+          'profile': {'defaultSearchType': type},
+        }).defaultSearchType,
+        type,
+      );
+    }
+  });
+
+  test('title preference defaults to romaji and reads account choice', () {
+    final user = {'id': 'user', 'name': 'User', 'email': 'user@example.com'};
+    expect(SessionUser.fromJson(user).animeMangaTitleLanguage, 'romaji');
+    for (final language in ['romaji', 'native', 'english']) {
+      expect(
+        SessionUser.fromJson({
+          ...user,
+          'profile': {'animeMangaTitleLanguage': language},
+        }).animeMangaTitleLanguage,
+        language,
+      );
+    }
+  });
+
   AuthService createService(MockClientHandler handler) {
     final api = ApiClient(
       config: ApiConfig(baseUrl: 'https://api.example.test'),

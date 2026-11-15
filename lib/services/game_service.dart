@@ -32,6 +32,23 @@ class GameService {
     }
   }
 
+  Future<HowLongToBeatData?> howLongToBeat(int igdbId) async {
+    final res = await _api.requestJson(
+      'GET',
+      'game/detail/$igdbId/how-long-to-beat',
+    );
+    final data = res.json?['howLongToBeat'];
+    if (data == null) return null;
+    if (data is! Map<String, dynamic>) {
+      throw const ApiException(ApiFailure.invalidResponse);
+    }
+    try {
+      return HowLongToBeatData.fromJson(data);
+    } on TypeError {
+      throw const ApiException(ApiFailure.invalidResponse);
+    }
+  }
+
   Future<GameFranchise> franchise(
     String slug, {
     String? language,

@@ -4,11 +4,11 @@ import 'package:flutter/material.dart';
 import 'package:hugeicons/hugeicons.dart';
 import 'package:intl/intl.dart';
 import 'package:share_plus/share_plus.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../styles/tg_theme.dart';
 import '../components/details/community_stats.dart';
 import '../components/details/detail_overview.dart';
+import '../components/details/more_options_trigger.dart';
 import '../components/details/detail_review_card.dart';
 import '../components/details/detail_widgets.dart';
 import '../components/details/external_links_row.dart';
@@ -48,6 +48,8 @@ import '../utils/status.dart';
 import '../utils/watch_links.dart';
 import 'company_page.dart';
 import 'media_detail_page.dart';
+import 'anime_detail_page.dart';
+import '../services/anime_mapping_service.dart';
 import 'movie_franchise_page.dart';
 import 'person_page.dart';
 import '../components/layout/edgy.dart';
@@ -126,6 +128,15 @@ class _MovieDetailPageState extends State<MovieDetailPage> {
       _error = null;
     });
     try {
+      final malId = await AnimeMappingService(widget.env.api).resolve(MediaType.movie, widget.tmdbId);
+      if (!mounted) return;
+      if (malId != null) {
+        unawaited(Navigator.of(context).pushReplacement(MaterialPageRoute<void>(
+          settings: const RouteSettings(name: '/anime'),
+          builder: (_) => AnimeDetailPage(slug: malId.toString(), env: widget.env),
+        )));
+        return;
+      }
       final movie = await _movies.detail(
         int.parse(widget.tmdbId),
         language: language,
@@ -463,12 +474,6 @@ class _MovieDetailPageState extends State<MovieDetailPage> {
     );
   }
 
-  Future<void> _openUrl(String url) async {
-    final uri = Uri.tryParse(url);
-    if (uri == null) return;
-    await launchUrl(uri, mode: LaunchMode.externalApplication);
-  }
-
   void _toast(String key) {
     key == 'api:INTERNAL_SERVER_ERROR'
         ? HapticsHelper.error()
@@ -656,16 +661,9 @@ class _MovieDetailPageState extends State<MovieDetailPage> {
             ],
           ),
           const SizedBox(height: 10),
-          SizedBox(
-            width: double.infinity,
-            child: OutlinedButton.icon(
-              onPressed: _openMoreOptions,
-              icon: const HugeIcon(
-                icon: HugeIcons.strokeRoundedMenu02,
-                size: 16,
-              ),
-              label: Text(context.t('library:moreOptions')),
-            ),
+          MoreOptionsTrigger(
+            status: _progress?.status,
+            onPressed: _openMoreOptions,
           ),
         ],
         if (movie.status != null || release != null) ...[
@@ -964,7 +962,6 @@ class _MovieDetailPageState extends State<MovieDetailPage> {
             title: movie.title,
             trailerId: movie.trailerId,
             backdrops: movie.backdrops,
-            onOpenUrl: _openUrl,
           ),
         ],
       ],

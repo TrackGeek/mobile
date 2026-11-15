@@ -147,6 +147,7 @@ class ApiClient {
             'Accept': 'application/json',
             'X-TrackGeek-Version': '1.0.0',
             'X-TrackGeek-Language': language ?? this.language,
+            if (bearerToken != null) 'Authorization': 'Bearer $bearerToken',
           });
 
     try {

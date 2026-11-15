@@ -24,6 +24,37 @@ void main() {
     return GameService(api);
   }
 
+  test('loads HowLongToBeat independently from game detail', () async {
+    final requests = <http.BaseRequest>[];
+    final games = service({
+      'howLongToBeat': {
+        'hltbId': 152016,
+        'mainStory': 29.3,
+        'mainStoryWithExtras': 46.26,
+        'completionist': 68.94,
+      },
+    }, requests);
+    final result = await games.howLongToBeat(999);
+    expect(result?.mainStory, 29.3);
+    expect(result?.mainStoryWithExtras, 46.26);
+    expect(result?.completionist, 68.94);
+    expect(requests.single.url.path, '/game/detail/999/how-long-to-beat');
+  });
+
+  test('accepts unavailable HowLongToBeat data', () async {
+    expect(
+      await service({'howLongToBeat': null}, []).howLongToBeat(999),
+      isNull,
+    );
+  });
+
+  test('rejects invalid HowLongToBeat responses', () async {
+    final games = service({
+      'howLongToBeat': {'hltbId': 'invalid'},
+    }, []);
+    await expectLater(games.howLongToBeat(999), throwsA(isA<ApiException>()));
+  });
+
   final detailResponse = {
     'game': {
       'id': 'game-uuid',

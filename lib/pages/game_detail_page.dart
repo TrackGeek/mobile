@@ -9,9 +9,11 @@ import 'package:url_launcher/url_launcher.dart';
 import '../styles/tg_theme.dart';
 import '../components/details/community_stats.dart';
 import '../components/details/detail_overview.dart';
+import '../components/details/more_options_trigger.dart';
 import '../components/details/detail_review_card.dart';
 import '../components/details/detail_widgets.dart';
 import '../components/details/game_media_carousel.dart';
+import '../components/details/how_long_to_beat_panel.dart';
 import '../components/details/game_tracking_sheet.dart';
 import '../components/details/genre_pills.dart';
 import '../components/details/media_list_card.dart';
@@ -73,6 +75,7 @@ class _GameDetailPageState extends State<GameDetailPage> {
   final _scroll = ScrollController();
 
   GameDetail? _game;
+  HowLongToBeatData? _howLongToBeat;
   var _loading = true;
   ApiException? _error;
 
@@ -159,6 +162,16 @@ class _GameDetailPageState extends State<GameDetailPage> {
 
   Future<void> _loadSecondary(GameDetail game) async {
     final language = L10nScope.of(context).language;
+    unawaited(
+      _games
+          .howLongToBeat(game.igdbId)
+          .then((value) {
+            if (mounted && _game?.id == game.id) {
+              setState(() => _howLongToBeat = value);
+            }
+          })
+          .catchError((_) {}),
+    );
     unawaited(
       _reviews
           .mediaReviews(MediaType.game, mediaId: game.id, language: language)
@@ -641,104 +654,108 @@ class _GameDetailPageState extends State<GameDetailPage> {
       for (final w in game.websites)
         if (w.url.isNotEmpty) w,
     ];
-    return DetailOverview(
-      cover: CoverArt(url: game.displayCoverUrl),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (_loggedIn) ...[
-          const SizedBox(height: 14),
-          QuickStatusButtons(
-            buttons: [
-              StatusButtonConfig(
-                label: context.t('feed:lists.wanttoplay'),
-                icon: HugeIcons.strokeRoundedBookmark01,
-                color: _planningColor,
-                isActive: _progress?.status == 'Planning',
-                disabled: _statusBusy,
-                onTap: () => _setStatus('Planning'),
-              ),
-              if (!_unreleased)
-                StatusButtonConfig(
-                  label: context.t('feed:lists.playing'),
-                  icon: HugeIcons.strokeRoundedGameController01,
-                  color: theme.colorScheme.primary,
-                  isActive: _progress?.status == 'Playing',
-                  disabled: _statusBusy,
-                  onTap: () => _setStatus('Playing'),
-                ),
-              if (!_unreleased)
-                StatusButtonConfig(
-                  label: context.t('feed:lists.played'),
-                  icon: HugeIcons.strokeRoundedCheckmarkSquare02,
-                  color: _completedColor,
-                  isActive: _progress?.status == 'Completed',
-                  disabled: _statusBusy,
-                  onTap: () => _setStatus('Completed'),
-                ),
-            ],
-          ),
-          const SizedBox(height: 10),
-          SizedBox(
-            width: double.infinity,
-            child: OutlinedButton.icon(
-              onPressed: _openMoreOptions,
-              icon: const HugeIcon(
-                icon: HugeIcons.strokeRoundedMenu02,
-                size: 16,
-              ),
-              label: Text(context.t('library:moreOptions')),
-            ),
-          ),
-        ],
-        if (game.gameStatus != null || release != null) ...[
-          const SizedBox(height: 14),
-          IntrinsicHeight(
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (game.gameStatus != null)
-                  Expanded(
-                    child: MetaStatCard(
-                      label: context.t('common:status'),
-                      value: game.gameStatus!,
-                    ),
+        DetailOverview(
+          cover: CoverArt(url: game.displayCoverUrl),
+          children: [
+            if (_loggedIn) ...[
+              const SizedBox(height: 14),
+              QuickStatusButtons(
+                buttons: [
+                  StatusButtonConfig(
+                    label: context.t('feed:lists.wanttoplay'),
+                    icon: HugeIcons.strokeRoundedBookmark01,
+                    color: _planningColor,
+                    isActive: _progress?.status == 'Planning',
+                    disabled: _statusBusy,
+                    onTap: () => _setStatus('Planning'),
                   ),
-                if (game.gameStatus != null && release != null)
-                  const SizedBox(width: 10),
-                if (release != null)
-                  Expanded(
-                    child: MetaStatCard(
-                      label: context.t('common:releaseDate'),
-                      value: release,
+                  if (!_unreleased)
+                    StatusButtonConfig(
+                      label: context.t('feed:lists.playing'),
+                      icon: HugeIcons.strokeRoundedGameController01,
+                      color: theme.colorScheme.primary,
+                      isActive: _progress?.status == 'Playing',
+                      disabled: _statusBusy,
+                      onTap: () => _setStatus('Playing'),
                     ),
-                  ),
-              ],
-            ),
-          ),
-        ],
-        if (_loggedIn) ...[
-          const SizedBox(height: 10),
-          RefreshDataCard(
-            lastRefreshedAt: game.lastRefreshedAt,
-            sourceUrl: 'https://www.igdb.com/games/${game.slug}',
-            pending: _refreshing,
-            onRefresh: _refreshData,
-          ),
-        ],
-        if (websites.isNotEmpty) ...[
-          const SizedBox(height: 14),
-          Wrap(
-            spacing: 14,
-            runSpacing: 10,
-            alignment: WrapAlignment.center,
-            children: [
-              for (final website in websites)
-                WebsiteIcon(
-                  website: website,
-                  onTap: () => _openUrl(website.url),
-                ),
+                  if (!_unreleased)
+                    StatusButtonConfig(
+                      label: context.t('feed:lists.played'),
+                      icon: HugeIcons.strokeRoundedCheckmarkSquare02,
+                      color: _completedColor,
+                      isActive: _progress?.status == 'Completed',
+                      disabled: _statusBusy,
+                      onTap: () => _setStatus('Completed'),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              MoreOptionsTrigger(
+                status: _progress?.status,
+                onPressed: _openMoreOptions,
+              ),
             ],
+            if (game.gameStatus != null || release != null) ...[
+              const SizedBox(height: 14),
+              IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (game.gameStatus != null)
+                      Expanded(
+                        child: MetaStatCard(
+                          label: context.t('common:status'),
+                          value: game.gameStatus!,
+                        ),
+                      ),
+                    if (game.gameStatus != null && release != null)
+                      const SizedBox(width: 10),
+                    if (release != null)
+                      Expanded(
+                        child: MetaStatCard(
+                          label: context.t('common:releaseDate'),
+                          value: release,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+            if (_loggedIn) ...[
+              const SizedBox(height: 10),
+              RefreshDataCard(
+                lastRefreshedAt: game.lastRefreshedAt,
+                sourceUrl: 'https://www.igdb.com/games/${game.slug}',
+                pending: _refreshing,
+                onRefresh: _refreshData,
+              ),
+            ],
+            if (websites.isNotEmpty) ...[
+              const SizedBox(height: 14),
+              Wrap(
+                spacing: 14,
+                runSpacing: 10,
+                alignment: WrapAlignment.center,
+                children: [
+                  for (final website in websites)
+                    WebsiteIcon(
+                      website: website,
+                      onTap: () => _openUrl(website.url),
+                    ),
+                ],
+              ),
+            ],
+          ],
+        ),
+        if (_howLongToBeat case final data?)
+          HowLongToBeatPanel(
+            data: data,
+            onOpen: () =>
+                _openUrl('https://howlongtobeat.com/game/${data.hltbId}'),
           ),
-        ],
       ],
     );
   }

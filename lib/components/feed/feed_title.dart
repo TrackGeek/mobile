@@ -1,8 +1,9 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 
 import '../../l10n/l10n_context.dart';
 
-class FeedTitle extends StatelessWidget {
+class FeedTitle extends StatefulWidget {
   const FeedTitle({
     super.key,
     required this.titleKey,
@@ -20,12 +21,26 @@ class FeedTitle extends StatelessWidget {
   final TextStyle? highlightStyle;
   final bool capitalize;
 
+  @override
+  State<FeedTitle> createState() => _FeedTitleState();
+}
+
+class _FeedTitleState extends State<FeedTitle> {
+  late final TapGestureRecognizer _linkRecognizer = TapGestureRecognizer()
+    ..onTap = () => widget.onLinkTap?.call();
+
+  @override
+  void dispose() {
+    _linkRecognizer.dispose();
+    super.dispose();
+  }
+
   static final _nestedT = RegExp(
     r'\$t\(([a-zA-Z]+):([^,\s]+),\s*\{"count":\s*(\d+)\}\)',
   );
 
   String _resolve(BuildContext context) {
-    var text = context.t(titleKey, values ?? const {});
+    var text = context.t(widget.titleKey, widget.values ?? const {});
     text = text.replaceAllMapped(
       _nestedT,
       (m) => context.t('${m[1]}:${m[2]}', {'count': int.parse(m[3]!)}),
@@ -37,20 +52,23 @@ class FeedTitle extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final baseStyle =
-        style ??
+        widget.style ??
         theme.textTheme.bodyLarge?.copyWith(
           color: theme.colorScheme.onSurfaceVariant,
           height: 1.3,
         );
     final strongStyle =
-        highlightStyle ??
+        widget.highlightStyle ??
         baseStyle?.copyWith(
           fontWeight: FontWeight.w600,
           color: theme.colorScheme.onSurface,
         );
 
     final resolved = _resolve(context);
-    final parts = resolved.split(RegExp(r'(<strong>|</strong>)'));
+    final parts = RegExp(
+      r'<strong>|</strong>|(?:(?!</?strong>).)+',
+      dotAll: true,
+    ).allMatches(resolved).map((match) => match.group(0)!);
     final spans = <InlineSpan>[];
     var bold = false;
     var capitalized = false;
@@ -65,19 +83,19 @@ class FeedTitle extends StatelessWidget {
       }
       if (part.isEmpty) continue;
       var text = part;
-      if (!capitalized && capitalize) {
+      if (!capitalized && widget.capitalize) {
         text = text[0].toUpperCase() + text.substring(1);
         capitalized = true;
       }
       if (bold) {
         spans.add(
-          WidgetSpan(
-            alignment: PlaceholderAlignment.baseline,
-            baseline: TextBaseline.alphabetic,
-            child: GestureDetector(
-              onTap: onLinkTap,
-              child: Text(text, style: strongStyle),
-            ),
+          TextSpan(
+            text: text,
+            style: strongStyle,
+            recognizer: widget.onLinkTap == null ? null : _linkRecognizer,
+            mouseCursor: widget.onLinkTap == null
+                ? MouseCursor.defer
+                : SystemMouseCursors.click,
           ),
         );
       } else {
