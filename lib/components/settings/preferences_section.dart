@@ -178,6 +178,47 @@ class _PreferencesSectionState extends State<PreferencesSection> {
             ),
             const SizedBox(height: 16),
             SettingsFieldLabel(
+              context.t('settings:preferences.defaultSearchType.title'),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              context.t('settings:preferences.defaultSearchType.description'),
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: 6),
+            DropdownButtonFormField<MediaType>(
+              key: ValueKey(
+                '${widget.session.user?.defaultSearchType}-$_pending',
+              ),
+              initialValue:
+                  _typeFromApi(
+                    widget.session.user?.defaultSearchType ?? 'Movie',
+                  ) ??
+                  MediaType.movie,
+              decoration: InputDecoration(
+                labelText: context.t(
+                  'settings:preferences.defaultSearchType.title',
+                ),
+              ),
+              items: [
+                for (final type in MediaType.values)
+                  DropdownMenuItem(
+                    value: type,
+                    child: Text(context.t(_typeLabels[type]!)),
+                  ),
+              ],
+              onChanged: _pending
+                  ? null
+                  : (value) {
+                      if (value == null) return;
+                      HapticsHelper.selection();
+                      _patch({'defaultSearchType': _typeApiNames[value]!});
+                    },
+            ),
+            const SizedBox(height: 16),
+            SettingsFieldLabel(
               context.t('settings:preferences.animeMangaTitleLanguage.title'),
             ),
             const SizedBox(height: 6),

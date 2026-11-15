@@ -48,6 +48,8 @@ import '../utils/status.dart';
 import '../utils/watch_links.dart';
 import 'company_page.dart';
 import 'media_detail_page.dart';
+import 'anime_detail_page.dart';
+import '../services/anime_mapping_service.dart';
 import 'movie_franchise_page.dart';
 import 'person_page.dart';
 import '../components/layout/edgy.dart';
@@ -126,6 +128,15 @@ class _MovieDetailPageState extends State<MovieDetailPage> {
       _error = null;
     });
     try {
+      final malId = await AnimeMappingService(widget.env.api).resolve(MediaType.movie, widget.tmdbId);
+      if (!mounted) return;
+      if (malId != null) {
+        unawaited(Navigator.of(context).pushReplacement(MaterialPageRoute<void>(
+          settings: const RouteSettings(name: '/anime'),
+          builder: (_) => AnimeDetailPage(slug: malId.toString(), env: widget.env),
+        )));
+        return;
+      }
       final movie = await _movies.detail(
         int.parse(widget.tmdbId),
         language: language,

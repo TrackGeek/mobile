@@ -50,6 +50,8 @@ import '../utils/watch_links.dart';
 import '../utils/watch_time.dart';
 import 'company_page.dart';
 import 'media_detail_page.dart';
+import 'anime_detail_page.dart';
+import '../services/anime_mapping_service.dart';
 import 'person_page.dart';
 import '../components/layout/edgy.dart';
 import '../components/layout/tg_refresh_indicator.dart';
@@ -156,6 +158,15 @@ class _TvDetailPageState extends State<TvDetailPage> {
       _error = null;
     });
     try {
+      final malId = await AnimeMappingService(widget.env.api).resolve(MediaType.tv, widget.tmdbId);
+      if (!mounted) return;
+      if (malId != null) {
+        unawaited(Navigator.of(context).pushReplacement(MaterialPageRoute<void>(
+          settings: const RouteSettings(name: '/anime'),
+          builder: (_) => AnimeDetailPage(slug: malId.toString(), env: widget.env),
+        )));
+        return;
+      }
       final show = await _tv.detail(
         int.parse(widget.tmdbId),
         language: language,

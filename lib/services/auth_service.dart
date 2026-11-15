@@ -17,6 +17,7 @@ class SessionUser {
     this.language,
     this.timezone,
     this.animeMangaTitleLanguage = 'romaji',
+    this.defaultSearchType = 'Movie',
     this.watchRegion,
     this.avatarFrame,
     this.profileTitle,
@@ -46,6 +47,7 @@ class SessionUser {
       timezone: p['timezone'] as String?,
       animeMangaTitleLanguage:
           p['animeMangaTitleLanguage'] as String? ?? 'romaji',
+      defaultSearchType: p['defaultSearchType'] as String? ?? 'Movie',
       watchRegion: p['watchRegion'] as String?,
       avatarFrame: p['avatarFrame'] as String?,
       profileTitle: p['title'] as String?,
@@ -68,6 +70,7 @@ class SessionUser {
   final String? language;
   final String? timezone;
   final String animeMangaTitleLanguage;
+  final String defaultSearchType;
   final String? watchRegion;
   final String? avatarFrame;
   final String? profileTitle;

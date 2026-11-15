@@ -1,5 +1,27 @@
 import 'anime_detail.dart' show ProgressStat;
 
+class HowLongToBeatData {
+  const HowLongToBeatData({
+    required this.hltbId,
+    this.mainStory,
+    this.mainStoryWithExtras,
+    this.completionist,
+  });
+
+  final int hltbId;
+  final double? mainStory;
+  final double? mainStoryWithExtras;
+  final double? completionist;
+
+  factory HowLongToBeatData.fromJson(Map<String, dynamic> json) =>
+      HowLongToBeatData(
+        hltbId: (json['hltbId'] as num).toInt(),
+        mainStory: (json['mainStory'] as num?)?.toDouble(),
+        mainStoryWithExtras: (json['mainStoryWithExtras'] as num?)?.toDouble(),
+        completionist: (json['completionist'] as num?)?.toDouble(),
+      );
+}
+
 class GameCompany {
   const GameCompany({
     this.companyId,

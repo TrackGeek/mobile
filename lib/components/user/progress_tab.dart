@@ -224,6 +224,7 @@ const _sortOptions = [
   ('addedAt', 'user:sort.lastAdded'),
   ('updatedAt', 'user:sort.lastUpdated'),
   ('releaseDate', 'common:releaseDate'),
+  ('rating', 'common:rating'),
 ];
 
 class UserProgressTab extends StatefulWidget {
@@ -572,6 +573,10 @@ class _UserProgressTabState extends State<UserProgressTab>
                             onSelected: (status) {
                               setState(() {
                                 _status = status;
+                                if (_sortBy == 'rating') {
+                                  _sortBy = 'addedAt';
+                                  _sortOrder = 'desc';
+                                }
                                 if (_status != 'Completed' &&
                                     _status != 'Dropped') {
                                   _completion = const [];
@@ -644,14 +649,18 @@ class _UserProgressTabState extends State<UserProgressTab>
                               );
                               _load();
                             } else if (value != _sortBy) {
-                              setState(() => _sortBy = value);
+                              setState(() {
+                                _sortBy = value;
+                                if (value == 'rating') _sortOrder = 'desc';
+                              });
                               _load();
                             }
                           },
                           itemBuilder: (context) => [
                             for (final (value, key) in _sortOptions)
-                              if (value != 'releaseDate' ||
-                                  _type != MediaType.manga)
+                              if ((value != 'releaseDate' ||
+                                      _type != MediaType.manga) &&
+                                  (value != 'rating' || _status == 'Completed'))
                                 CheckedPopupMenuItem(
                                   value: value,
                                   checked: _sortBy == value,
