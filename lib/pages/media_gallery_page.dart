@@ -4,6 +4,7 @@ import 'package:hugeicons/hugeicons.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../components/media/zoomable_image.dart';
+import '../components/media/youtube_video_player.dart';
 import '../l10n/l10n_context.dart';
 import '../models/gallery_item.dart';
 import '../utils/video_links.dart';
@@ -113,16 +114,31 @@ class _MediaGalleryPageState extends State<MediaGalleryPage> {
                       _index = index;
                       _interacting = false;
                     }),
-                    itemBuilder: (context, index) => ZoomableImage(
-                      key: ValueKey('gallery-image-$index'),
-                      url: widget.items[index].url,
-                      label: widget.items[index].title ?? widget.title,
-                      onInteractionChanged: (value) {
-                        if (index == _index && value != _interacting) {
-                          setState(() => _interacting = value);
-                        }
-                      },
-                    ),
+                    itemBuilder: (context, index) {
+                      final galleryItem = widget.items[index];
+                      final galleryVideo = galleryItem.videoUrl == null
+                          ? null
+                          : parseVideoUrl(galleryItem.videoUrl!);
+                      if (galleryVideo?.provider == 'YouTube') {
+                        return Center(
+                          child: YoutubeVideoPlayer(
+                            key: ValueKey('gallery-video-$index'),
+                            videoId: galleryVideo!.id,
+                            active: index == _index,
+                          ),
+                        );
+                      }
+                      return ZoomableImage(
+                        key: ValueKey('gallery-image-$index'),
+                        url: widget.items[index].url,
+                        label: widget.items[index].title ?? widget.title,
+                        onInteractionChanged: (value) {
+                          if (index == _index && value != _interacting) {
+                            setState(() => _interacting = value);
+                          }
+                        },
+                      );
+                    },
                   ),
                 ),
                 if (item?.description?.isNotEmpty == true)
@@ -152,7 +168,7 @@ class _MediaGalleryPageState extends State<MediaGalleryPage> {
                         color: Colors.white70,
                       ),
                     ),
-                    if (video != null)
+                    if (video != null && video.provider != 'YouTube')
                       Flexible(
                         child: FilledButton.icon(
                           icon: const HugeIcon(

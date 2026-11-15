@@ -41,6 +41,19 @@ void main() {
     },
   );
 
+  test(
+    'sends session token for personalized search and detail titles',
+    () async {
+      final api = createClient((request) async {
+        expect(request.headers['Authorization'], 'Bearer session-token');
+        return http.Response('{}', 200);
+      });
+      api.bearerToken = 'session-token';
+      await api.getJson('anime/search');
+      await api.getJson('manga/detail/1');
+    },
+  );
+
   for (final (status, failure) in [
     (401, ApiFailure.unauthorized),
     (403, ApiFailure.forbidden),

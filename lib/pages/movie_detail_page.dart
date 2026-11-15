@@ -4,11 +4,11 @@ import 'package:flutter/material.dart';
 import 'package:hugeicons/hugeicons.dart';
 import 'package:intl/intl.dart';
 import 'package:share_plus/share_plus.dart';
-import 'package:url_launcher/url_launcher.dart';
 
 import '../styles/tg_theme.dart';
 import '../components/details/community_stats.dart';
 import '../components/details/detail_overview.dart';
+import '../components/details/more_options_trigger.dart';
 import '../components/details/detail_review_card.dart';
 import '../components/details/detail_widgets.dart';
 import '../components/details/external_links_row.dart';
@@ -463,12 +463,6 @@ class _MovieDetailPageState extends State<MovieDetailPage> {
     );
   }
 
-  Future<void> _openUrl(String url) async {
-    final uri = Uri.tryParse(url);
-    if (uri == null) return;
-    await launchUrl(uri, mode: LaunchMode.externalApplication);
-  }
-
   void _toast(String key) {
     key == 'api:INTERNAL_SERVER_ERROR'
         ? HapticsHelper.error()
@@ -656,16 +650,9 @@ class _MovieDetailPageState extends State<MovieDetailPage> {
             ],
           ),
           const SizedBox(height: 10),
-          SizedBox(
-            width: double.infinity,
-            child: OutlinedButton.icon(
-              onPressed: _openMoreOptions,
-              icon: const HugeIcon(
-                icon: HugeIcons.strokeRoundedMenu02,
-                size: 16,
-              ),
-              label: Text(context.t('library:moreOptions')),
-            ),
+          MoreOptionsTrigger(
+            status: _progress?.status,
+            onPressed: _openMoreOptions,
           ),
         ],
         if (movie.status != null || release != null) ...[
@@ -964,7 +951,6 @@ class _MovieDetailPageState extends State<MovieDetailPage> {
             title: movie.title,
             trailerId: movie.trailerId,
             backdrops: movie.backdrops,
-            onOpenUrl: _openUrl,
           ),
         ],
       ],

@@ -7,6 +7,7 @@ import 'package:share_plus/share_plus.dart';
 import '../styles/tg_theme.dart';
 import '../components/details/community_stats.dart';
 import '../components/details/detail_overview.dart';
+import '../components/details/more_options_trigger.dart';
 import '../components/details/detail_review_card.dart';
 import '../components/details/detail_widgets.dart';
 import '../components/details/external_links_row.dart';
@@ -628,16 +629,9 @@ class _MangaDetailPageState extends State<MangaDetailPage> {
             ],
           ),
           const SizedBox(height: 10),
-          SizedBox(
-            width: double.infinity,
-            child: OutlinedButton.icon(
-              onPressed: _openMoreOptions,
-              icon: const HugeIcon(
-                icon: HugeIcons.strokeRoundedMenu02,
-                size: 16,
-              ),
-              label: Text(context.t('library:moreOptions')),
-            ),
+          MoreOptionsTrigger(
+            status: _progress?.status,
+            onPressed: _openMoreOptions,
           ),
         ],
         if (manga.status != null || release != null) ...[

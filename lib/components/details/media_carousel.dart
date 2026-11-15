@@ -1,12 +1,12 @@
 import 'dart:ui';
 
 import 'package:flutter/material.dart';
-import 'package:hugeicons/hugeicons.dart';
 
 import '../../styles/tg_theme.dart';
 import '../../models/gallery_item.dart';
 import '../../pages/media_gallery_page.dart';
 import '../media/smooth_image.dart';
+import '../media/youtube_video_player.dart';
 
 class MediaCarousel extends StatefulWidget {
   const MediaCarousel({
@@ -14,13 +14,11 @@ class MediaCarousel extends StatefulWidget {
     required this.title,
     this.trailerId,
     this.backdrops = const [],
-    required this.onOpenUrl,
   });
 
   final String title;
   final String? trailerId;
   final List<String> backdrops;
-  final Future<void> Function(String url) onOpenUrl;
 
   @override
   State<MediaCarousel> createState() => _MediaCarouselState();
@@ -57,26 +55,9 @@ class _MediaCarouselState extends State<MediaCarousel> {
                 itemBuilder: (context, index) {
                   final trailerId = widget.trailerId;
                   if (trailerId != null && index == 0) {
-                    return InkWell(
-                      onTap: () => widget.onOpenUrl(
-                        'https://www.youtube.com/watch?v=$trailerId',
-                      ),
-                      child: Stack(
-                        fit: StackFit.expand,
-                        children: [
-                          SmoothImage(
-                            url:
-                                'https://i.ytimg.com/vi/$trailerId/hqdefault.jpg',
-                          ),
-                          const Center(
-                            child: HugeIcon(
-                              icon: HugeIcons.strokeRoundedPlay,
-                              size: 42,
-                              color: Colors.white,
-                            ),
-                          ),
-                        ],
-                      ),
+                    return YoutubeVideoPlayer(
+                      videoId: trailerId,
+                      active: _index == index,
                     );
                   }
                   final backdrop =
