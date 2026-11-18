@@ -8,6 +8,7 @@ import '../../l10n/l10n_context.dart';
 import '../../l10n/trackgeek_localizations.dart';
 import '../../models/media_type.dart';
 import '../../services/settings_service.dart';
+import '../../utils/content_types.dart';
 import 'settings_card.dart';
 import '../../utils/haptics.dart';
 import '../../utils/adaptive_sheet_route.dart';
@@ -41,16 +42,6 @@ const _typeApiNames = {
   MediaType.book: 'Book',
 };
 
-MediaType? _typeFromApi(String name) => switch (name) {
-  'Movie' => MediaType.movie,
-  'TVShow' => MediaType.tv,
-  'Game' => MediaType.game,
-  'Anime' => MediaType.anime,
-  'Manga' => MediaType.manga,
-  'Book' => MediaType.book,
-  _ => null,
-};
-
 class PreferencesSection extends StatefulWidget {
   const PreferencesSection({
     super.key,
@@ -73,7 +64,8 @@ class _PreferencesSectionState extends State<PreferencesSection> {
   @override
   void initState() {
     super.initState();
-    _language = widget.session.user?.language ?? L10nScope.of(context).language;
+    _language =
+        widget.session.user?.language ?? L10nScope.read(context).language;
     _timezone = widget.session.user?.timezone;
     if (_timezone == null) _detectTimezone();
   }
@@ -123,10 +115,7 @@ class _PreferencesSectionState extends State<PreferencesSection> {
   }
 
   Future<void> _toggleType(MediaType type, bool enabled) async {
-    final current = {
-      for (final name in widget.session.user?.contentTypes ?? const [])
-        ?_typeFromApi(name),
-    };
+    final current = visibleMediaTypes(widget.session.user);
     final next = enabled ? ({...current, type}) : (current..remove(type));
     if (next.isEmpty) return;
     final ordered = [
@@ -139,10 +128,7 @@ class _PreferencesSectionState extends State<PreferencesSection> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final visible = {
-      for (final name in widget.session.user?.contentTypes ?? const [])
-        ?_typeFromApi(name),
-    };
+    final visible = visibleMediaTypes(widget.session.user);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -181,54 +167,17 @@ class _PreferencesSectionState extends State<PreferencesSection> {
               context.t('settings:preferences.defaultSearchType.title'),
             ),
             const SizedBox(height: 6),
-            Text(
-              context.t('settings:preferences.defaultSearchType.description'),
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
+            _SelectTile(
+              value: context.t(_typeLabels[_currentSearchType]!),
+              placeholder: context.t(
+                'settings:preferences.defaultSearchType.title',
               ),
-            ),
-            const SizedBox(height: 6),
-            DropdownButtonFormField<MediaType>(
-              key: ValueKey(
-                '${widget.session.user?.defaultSearchType}-$_pending',
-              ),
-              initialValue:
-                  _typeFromApi(
-                    widget.session.user?.defaultSearchType ?? 'Movie',
-                  ) ??
-                  MediaType.movie,
-              decoration: InputDecoration(
-                labelText: context.t(
-                  'settings:preferences.defaultSearchType.title',
-                ),
-              ),
-              items: [
-                for (final type in MediaType.values)
-                  DropdownMenuItem(
-                    value: type,
-                    child: Text(context.t(_typeLabels[type]!)),
-                  ),
-              ],
-              onChanged: _pending
-                  ? null
-                  : (value) {
-                      if (value == null) return;
-                      HapticsHelper.selection();
-                      _patch({'defaultSearchType': _typeApiNames[value]!});
-                    },
+              enabled: !_pending,
+              onTap: () => _pickSearchType(context),
             ),
             const SizedBox(height: 16),
             SettingsFieldLabel(
               context.t('settings:preferences.animeMangaTitleLanguage.title'),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              context.t(
-                'settings:preferences.animeMangaTitleLanguage.description',
-              ),
-              style: theme.textTheme.bodySmall?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
             ),
             const SizedBox(height: 6),
             _SelectTile(
@@ -288,6 +237,48 @@ class _PreferencesSectionState extends State<PreferencesSection> {
             ? 'common:languages.enUS'
             : 'settings:preferences.animeMangaTitleLanguage.$language',
       );
+
+  MediaType get _currentSearchType =>
+      mediaTypeFromApiName(widget.session.user?.defaultSearchType ?? 'Movie') ??
+      MediaType.movie;
+
+  void _pickSearchType(BuildContext context) {
+    final current = _currentSearchType;
+    FocusManager.instance.primaryFocus?.unfocus();
+    showSpringBottomSheet<void>(
+      context: context,
+      builder: (sheetContext) => Material(
+        type: MaterialType.transparency,
+        child: Padding(
+          padding: EdgeInsets.only(bottom: BottomPadding.of(context)),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              for (final type in MediaType.values)
+                ListTile(
+                  leading: HugeIcon(icon: _typeIcons[type]!, size: 20),
+                  title: Text(context.t(_typeLabels[type]!)),
+                  selected: type == current,
+                  trailing: type == current
+                      ? Icon(
+                          Icons.check,
+                          color: Theme.of(context).colorScheme.primary,
+                        )
+                      : null,
+                  onTap: () {
+                    HapticsHelper.selection();
+                    Navigator.of(sheetContext).pop();
+                    if (type != current) {
+                      _patch({'defaultSearchType': _typeApiNames[type]!});
+                    }
+                  },
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 
   void _pickTitleLanguage(BuildContext context) {
     FocusManager.instance.primaryFocus?.unfocus();

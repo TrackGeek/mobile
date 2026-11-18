@@ -158,13 +158,19 @@ class _TvDetailPageState extends State<TvDetailPage> {
       _error = null;
     });
     try {
-      final malId = await AnimeMappingService(widget.env.api).resolve(MediaType.tv, widget.tmdbId);
+      final malId = await AnimeMappingService(widget.env.api)
+          .resolve(MediaType.tv, widget.tmdbId);
       if (!mounted) return;
       if (malId != null) {
-        unawaited(Navigator.of(context).pushReplacement(MaterialPageRoute<void>(
-          settings: const RouteSettings(name: '/anime'),
-          builder: (_) => AnimeDetailPage(slug: malId.toString(), env: widget.env),
-        )));
+        unawaited(
+          Navigator.of(context).pushReplacement(
+            MaterialPageRoute<void>(
+              settings: const RouteSettings(name: '/anime'),
+              builder: (_) =>
+                  AnimeDetailPage(slug: malId.toString(), env: widget.env),
+            ),
+          ),
+        );
         return;
       }
       final show = await _tv.detail(
@@ -733,6 +739,11 @@ class _TvDetailPageState extends State<TvDetailPage> {
                           padding: EdgeInsets.symmetric(horizontal: inset),
                           child: _buildReviews(show),
                         ),
+                        if (_externalLinks(show) case final links
+                            when links.isNotEmpty) ...[
+                          const SizedBox(height: 32),
+                          Center(child: ExternalLinksRow(links: links)),
+                        ],
                       ],
                     );
                     return ListView(
@@ -829,7 +840,6 @@ class _TvDetailPageState extends State<TvDetailPage> {
       L10nScope.of(context).language,
       presentLabel: context.t('library:present'),
     );
-    final links = _externalLinks(show);
     return DetailOverview(
       cover: CoverArt(url: show.posterUrl),
       children: [
@@ -906,10 +916,6 @@ class _TvDetailPageState extends State<TvDetailPage> {
             pending: _refreshing,
             onRefresh: _refreshData,
           ),
-        ],
-        if (links.isNotEmpty) ...[
-          const SizedBox(height: 14),
-          ExternalLinksRow(links: links),
         ],
       ],
     );

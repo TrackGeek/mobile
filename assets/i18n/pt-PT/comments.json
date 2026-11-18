@@ -13,5 +13,6 @@
   "deleteSuccess": "Comentário apagado.",
   "deleteError": "Falha ao apagar comentário.",
   "spoiler": "Marcar como spoiler",
-  "spoilerReveal": "Spoiler — clique para revelar"
+  "spoilerReveal": "Spoiler — clique para revelar",
+  "replyingTo": "A responder a @{{username}}"
 }

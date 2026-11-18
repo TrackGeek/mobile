@@ -656,6 +656,11 @@ class _AnimeDetailPageState extends State<AnimeDetailPage> {
                           padding: EdgeInsets.symmetric(horizontal: inset),
                           child: _buildReviews(anime),
                         ),
+                        if (animeExternalLinks(anime) case final links
+                            when links.isNotEmpty) ...[
+                          const SizedBox(height: 32),
+                          Center(child: ExternalLinksRow(links: links)),
+                        ],
                       ],
                     );
                     return ListView(
@@ -816,10 +821,6 @@ class _AnimeDetailPageState extends State<AnimeDetailPage> {
             pending: _refreshing,
             onRefresh: _refreshData,
           ),
-        ],
-        if (animeExternalLinks(anime).isNotEmpty) ...[
-          const SizedBox(height: 10),
-          ExternalLinksRow(links: animeExternalLinks(anime)),
         ],
       ],
     );

@@ -13,5 +13,6 @@
   "deleteSuccess": "Comentário excluído.",
   "deleteError": "Falha ao excluir o comentário.",
   "spoiler": "Marcar como spoiler",
-  "spoilerReveal": "Spoiler — clique para revelar"
+  "spoilerReveal": "Spoiler — clique para revelar",
+  "replyingTo": "Respondendo a @{{username}}"
 }
