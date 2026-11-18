@@ -548,6 +548,11 @@ class _MangaDetailPageState extends State<MangaDetailPage> {
                           padding: EdgeInsets.symmetric(horizontal: inset),
                           child: _buildReviews(manga),
                         ),
+                        if (mangaExternalLinks(manga) case final links
+                            when links.isNotEmpty) ...[
+                          const SizedBox(height: 32),
+                          Center(child: ExternalLinksRow(links: links)),
+                        ],
                       ],
                     );
                     return ListView(
@@ -591,7 +596,6 @@ class _MangaDetailPageState extends State<MangaDetailPage> {
   Widget _buildSidebar(MangaDetail manga) {
     final theme = Theme.of(context);
     final release = _publishedRange;
-    final links = mangaExternalLinks(manga);
     final altTitles = manga.alternativeTitles;
     return DetailOverview(
       cover: CoverArt(url: manga.imageUrl),
@@ -720,10 +724,6 @@ class _MangaDetailPageState extends State<MangaDetailPage> {
             pending: _refreshing,
             onRefresh: _refreshData,
           ),
-        ],
-        if (links.isNotEmpty) ...[
-          const SizedBox(height: 14),
-          ExternalLinksRow(links: links),
         ],
       ],
     );

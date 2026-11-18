@@ -13,5 +13,6 @@
   "deleteSuccess": "Comment deleted.",
   "deleteError": "Failed to delete comment.",
   "spoiler": "Mark as spoiler",
-  "spoilerReveal": "Spoiler — click to reveal"
+  "spoilerReveal": "Spoiler — click to reveal",
+  "replyingTo": "Replying to @{{username}}"
 }

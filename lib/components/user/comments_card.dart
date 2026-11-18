@@ -3,6 +3,8 @@ import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:hugeicons/hugeicons.dart';
 import 'package:intl/intl.dart';
 
+import '../layout/bottom_padding.dart';
+
 import '../../l10n/l10n_context.dart';
 import '../../models/profile_comment.dart';
 import '../../services/comment_service.dart';
@@ -272,13 +274,16 @@ class _CommentFormState extends State<_CommentForm> {
               ),
             ),
             const SizedBox(width: 6),
-            Text(
-              context.t('comments:spoiler'),
-              style: theme.textTheme.labelLarge?.copyWith(
-                color: theme.colorScheme.onSurfaceVariant,
+            Expanded(
+              child: Text(
+                context.t('comments:spoiler'),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: theme.textTheme.labelLarge?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
               ),
             ),
-            const Spacer(),
             Text(
               '${_controller.text.trim().length}/$_maxLength',
               style: theme.textTheme.labelSmall?.copyWith(
@@ -313,8 +318,10 @@ class _CommentItem extends StatefulWidget {
     required this.onDelete,
     required this.onReaction,
     this.onOpenUser,
+    this.depth = 0,
   });
 
+  final int depth;
   final ProfileComment comment;
   final String? sessionUserId;
   final bool canModerate;
@@ -328,9 +335,67 @@ class _CommentItem extends StatefulWidget {
 }
 
 class _CommentItemState extends State<_CommentItem> {
-  bool _replying = false;
   bool _revealed = false;
   bool _deleting = false;
+
+  void _openReply() {
+    FocusManager.instance.primaryFocus?.unfocus();
+    final comment = widget.comment;
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (sheetContext) {
+        final theme = Theme.of(sheetContext);
+        return Padding(
+          padding: EdgeInsets.fromLTRB(
+            16,
+            0,
+            16,
+            MediaQuery.viewInsetsOf(sheetContext).bottom +
+                BottomPadding.of(sheetContext),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                children: [
+                  HugeIcon(
+                    icon: HugeIcons.strokeRoundedReply,
+                    size: 14,
+                    color: theme.colorScheme.onSurfaceVariant,
+                  ),
+                  const SizedBox(width: 6),
+                  Expanded(
+                    child: Text(
+                      sheetContext.t('comments:replyingTo', {
+                        'username': comment.user.username,
+                      }),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.labelLarge?.copyWith(
+                        color: theme.colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 10),
+              _CommentForm(
+                autoFocus: true,
+                onCancel: () => Navigator.of(sheetContext).pop(),
+                onSubmit: (content, spoiler) async {
+                  await widget.onAdd(content, spoiler, comment.id);
+                  if (sheetContext.mounted) Navigator.of(sheetContext).pop();
+                },
+              ),
+            ],
+          ),
+        );
+      },
+    );
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -521,7 +586,7 @@ class _CommentItemState extends State<_CommentItem> {
                         ),
                     if (widget.sessionUserId != null)
                       InkWell(
-                        onTap: () => setState(() => _replying = !_replying),
+                        onTap: _openReply,
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
@@ -542,29 +607,19 @@ class _CommentItemState extends State<_CommentItem> {
                       ),
                   ],
                 ),
-                if (_replying)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 8),
-                    child: _CommentForm(
-                      autoFocus: true,
-                      onCancel: () => setState(() => _replying = false),
-                      onSubmit: (content, spoiler) async {
-                        await widget.onAdd(content, spoiler, comment.id);
-                        if (mounted) setState(() => _replying = false);
-                      },
-                    ),
-                  ),
                 if (comment.replies.isNotEmpty)
                   Container(
                     margin: const EdgeInsets.only(top: 10),
-                    padding: const EdgeInsets.only(left: 12),
-                    decoration: BoxDecoration(
-                      border: Border(
-                        left: BorderSide(
-                          color: theme.colorScheme.outlineVariant,
-                        ),
-                      ),
-                    ),
+                    padding: EdgeInsets.only(left: widget.depth == 0 ? 12 : 0),
+                    decoration: widget.depth == 0
+                        ? BoxDecoration(
+                            border: Border(
+                              left: BorderSide(
+                                color: theme.colorScheme.outlineVariant,
+                              ),
+                            ),
+                          )
+                        : null,
                     child: Column(
                       children: [
                         for (final reply in comment.replies)
@@ -576,6 +631,7 @@ class _CommentItemState extends State<_CommentItem> {
                             onDelete: widget.onDelete,
                             onReaction: widget.onReaction,
                             onOpenUser: widget.onOpenUser,
+                            depth: widget.depth + 1,
                           ),
                       ],
                     ),
