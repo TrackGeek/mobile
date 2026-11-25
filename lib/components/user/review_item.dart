@@ -5,13 +5,11 @@ import 'package:intl/intl.dart';
 import '../../l10n/l10n_context.dart';
 import '../../models/feed_entry.dart';
 import '../../models/review.dart';
-import '../feed/feed_markdown.dart';
 import '../feed/feed_reactions.dart';
 import 'star_rating.dart';
 
-import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
-
 import '../media/smooth_image.dart';
+import 'review_body.dart';
 
 class ReviewItem extends StatelessWidget {
   const ReviewItem({
@@ -39,9 +37,7 @@ class ReviewItem extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final locale = L10nScope.of(context).language;
-    final config = reviewContent[review.type]!;
     final created = review.createdAt;
-    final text = review.summary ?? review.story;
     return Card(
       margin: EdgeInsets.zero,
       shape: RoundedRectangleBorder(
@@ -121,30 +117,7 @@ class ReviewItem extends StatelessWidget {
                 ],
               ),
             ),
-            if (review.fields.isNotEmpty) ...[
-              const SizedBox(height: 10),
-              Wrap(
-                spacing: 12,
-                runSpacing: 6,
-                children: [
-                  for (final field in config.criteria)
-                    if (review.fields[field] != null)
-                      Text(
-                        '${context.t('feed:criteries.${config.criteriaLabels[field]}')} ${review.fields[field]!.toStringAsFixed(1)}',
-                        style: theme.textTheme.labelSmall?.copyWith(
-                          color: theme.colorScheme.onSurfaceVariant,
-                        ),
-                      ),
-                ],
-              ),
-            ],
-            if (text != null && text.isNotEmpty) ...[
-              const SizedBox(height: 10),
-              MarkdownBody(
-                data: text,
-                styleSheet: feedMarkdownStyleSheet(theme),
-              ),
-            ],
+            ReviewBody(review: review),
             if (created != null) ...[
               const SizedBox(height: 8),
               Text(
