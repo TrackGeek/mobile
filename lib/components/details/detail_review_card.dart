@@ -6,13 +6,11 @@ import '../../l10n/l10n_context.dart';
 import '../../models/feed_entry.dart';
 import '../../models/review.dart';
 import '../../utils/strings.dart';
-import '../feed/feed_markdown.dart';
 import '../feed/feed_reactions.dart';
 import '../user/star_rating.dart';
 
-import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
-
 import '../media/smooth_image.dart';
+import '../user/review_body.dart';
 
 class DetailReviewCard extends StatelessWidget {
   const DetailReviewCard({
@@ -40,9 +38,7 @@ class DetailReviewCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final locale = L10nScope.of(context).language;
-    final config = reviewContent[review.type]!;
     final user = review.user;
-    final text = review.summary ?? review.story;
     final created = review.createdAt;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -137,27 +133,7 @@ class DetailReviewCard extends StatelessWidget {
               ),
           ],
         ),
-        if (review.fields.isNotEmpty) ...[
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 12,
-            runSpacing: 4,
-            children: [
-              for (final field in config.criteria)
-                if (review.fields[field] != null)
-                  Text(
-                    '${context.t('feed:criteries.${config.criteriaLabels[field]}')} ${review.fields[field]!.toStringAsFixed(1)}',
-                    style: theme.textTheme.labelSmall?.copyWith(
-                      color: theme.colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-            ],
-          ),
-        ],
-        if (text != null && text.isNotEmpty) ...[
-          const SizedBox(height: 8),
-          MarkdownBody(data: text, styleSheet: feedMarkdownStyleSheet(theme)),
-        ],
+        ReviewBody(review: review),
         const SizedBox(height: 8),
         Row(
           children: [
