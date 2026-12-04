@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
+
+import 'translatable_markdown.dart';
+
 import 'package:hugeicons/hugeicons.dart';
 import 'package:intl/intl.dart';
 
@@ -8,7 +10,6 @@ import '../../models/feed_entry.dart';
 import '../../utils/strings.dart';
 import '../user/star_rating.dart';
 import 'feed_item_card.dart';
-import 'feed_markdown.dart';
 import 'feed_reactions.dart';
 import 'feed_title.dart';
 
@@ -52,7 +53,7 @@ class _ReviewCardState extends State<ReviewCard> {
         ),
       ),
       const SizedBox(height: 2),
-      MarkdownBody(data: text, styleSheet: feedMarkdownStyleSheet(theme)),
+      TranslatableMarkdown(data: text),
     ],
   );
 

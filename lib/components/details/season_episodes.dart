@@ -129,7 +129,7 @@ class _SeasonTile extends StatelessWidget {
       ),
       clipBehavior: Clip.antiAlias,
       child: ExpansionTile(
-        key: PageStorageKey('season-${season.seasonNumber}'),
+        key: ValueKey('season-${season.seasonNumber}'),
         initiallyExpanded: initiallyExpanded,
         onExpansionChanged: (open) {
           if (open) onExpand();
