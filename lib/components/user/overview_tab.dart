@@ -1,7 +1,8 @@
 import 'dart:async';
 
+import '../feed/translatable_markdown.dart';
+
 import 'package:flutter/material.dart';
-import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:hugeicons/hugeicons.dart';
 import 'package:intl/intl.dart';
 
@@ -16,7 +17,6 @@ import '../../services/game_service.dart';
 import '../../services/user_service.dart';
 import '../../utils/content_types.dart';
 import '../../utils/profile_cosmetics.dart';
-import '../feed/feed_markdown.dart';
 import 'comments_card.dart';
 import 'links_card.dart';
 import 'media_card.dart';
@@ -88,10 +88,7 @@ class _UserOverviewTabState extends State<UserOverviewTab>
         if (user.profile.about.trim().isNotEmpty) ...[
           UserCard(
             title: context.t('user:bio'),
-            child: MarkdownBody(
-              data: user.profile.about,
-              styleSheet: feedMarkdownStyleSheet(Theme.of(context)),
-            ),
+            child: TranslatableMarkdown(data: user.profile.about),
           ),
           const SizedBox(height: 16),
         ],

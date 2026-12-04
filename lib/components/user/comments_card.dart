@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
+
+import '../feed/translatable_markdown.dart';
+
 import 'package:hugeicons/hugeicons.dart';
 import 'package:intl/intl.dart';
 
@@ -8,7 +10,6 @@ import '../layout/bottom_padding.dart';
 import '../../l10n/l10n_context.dart';
 import '../../models/profile_comment.dart';
 import '../../services/comment_service.dart';
-import '../feed/feed_markdown.dart';
 import '../feed/feed_reactions.dart';
 import 'user_widgets.dart';
 import '../../utils/numbers.dart';
@@ -506,10 +507,7 @@ class _CommentItemState extends State<_CommentItem> {
                   ],
                 ),
                 if (showBody)
-                  MarkdownBody(
-                    data: comment.content,
-                    styleSheet: feedMarkdownStyleSheet(Theme.of(context)),
-                  )
+                  TranslatableMarkdown(data: comment.content)
                 else
                   InkWell(
                     onTap: () => setState(() => _revealed = true),

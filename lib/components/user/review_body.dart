@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
+
+import '../feed/translatable_markdown.dart';
 
 import '../../l10n/l10n_context.dart';
 import '../../models/review.dart';
 import '../../utils/strings.dart';
-import '../feed/feed_markdown.dart';
 import 'star_rating.dart';
 
 class ReviewBody extends StatefulWidget {
@@ -30,7 +30,7 @@ class _ReviewBodyState extends State<ReviewBody> {
         ),
       ),
       const SizedBox(height: 2),
-      MarkdownBody(data: text, styleSheet: feedMarkdownStyleSheet(theme)),
+      TranslatableMarkdown(data: text),
     ],
   );
 
