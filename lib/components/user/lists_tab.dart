@@ -575,6 +575,27 @@ class _ListItemsSheetState extends State<_ListItemsSheet> {
     }
   }
 
+  Future<void> _reorder(int oldIndex, int newIndex) async {
+    if (oldIndex == newIndex) return;
+    final previous = List<UserListItem>.of(_items);
+    setState(() => _items.insert(newIndex, _items.removeAt(oldIndex)));
+    HapticsHelper.selection();
+    try {
+      await widget.lists.reorderItems(widget.list.id, [
+        for (final item in _items) item.id,
+      ]);
+      widget.onChanged?.call();
+    } catch (_) {
+      if (!mounted) return;
+      setState(
+        () => _items
+          ..clear()
+          ..addAll(previous),
+      );
+      HapticsHelper.error();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -603,24 +624,30 @@ class _ListItemsSheetState extends State<_ListItemsSheet> {
                       }
                       return false;
                     },
-                    child: ListView.separated(
+                    child: ReorderableListView.builder(
+                      buildDefaultDragHandles: false,
+                      onReorderItem: _reorder,
                       padding: EdgeInsets.fromLTRB(
                         16,
                         0,
                         16,
                         BottomPadding.of(context, minimum: 24),
                       ),
-                      itemCount: _items.length + (_loadingMore ? 1 : 0),
-                      separatorBuilder: (_, _) => const SizedBox(height: 8),
+                      footer: _loadingMore
+                          ? const Padding(
+                              padding: EdgeInsets.all(8),
+                              child: Center(
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              ),
+                            )
+                          : null,
+                      itemCount: _items.length,
                       itemBuilder: (context, index) {
-                        if (index >= _items.length) {
-                          return const Center(
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          );
-                        }
                         final item = _items[index];
                         final link = listItemToLink(item, widget.list.type);
-                        return Container(
+                        final card = Container(
                           padding: const EdgeInsets.all(8),
                           decoration: BoxDecoration(
                             borderRadius: BorderRadius.circular(8),
@@ -677,6 +704,16 @@ class _ListItemsSheetState extends State<_ListItemsSheet> {
                                 ),
                             ],
                           ),
+                        );
+                        return Padding(
+                          key: ValueKey(item.id),
+                          padding: const EdgeInsets.only(bottom: 8),
+                          child: widget.isOwner
+                              ? ReorderableDelayedDragStartListener(
+                                  index: index,
+                                  child: card,
+                                )
+                              : card,
                         );
                       },
                     ),
