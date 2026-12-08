@@ -6,6 +6,10 @@
 	<true/>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
+	<key>NSCameraUsageDescription</key>
+	<string>TrackGeek uses the camera so you can take photos to send in chat.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>TrackGeek accesses your photos so you can send images in chat and upload screenshots.</string>
 	<key>CFBundleDisplayName</key>
 	<string>TrackGeek</string>
 	<key>CFBundleExecutable</key>

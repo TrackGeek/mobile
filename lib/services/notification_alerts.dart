@@ -13,8 +13,11 @@ import '../app/api_config.dart';
 import '../app/server_config.dart';
 import '../controllers/session_controller.dart';
 import '../l10n/trackgeek_localizations.dart';
+import '../models/chat.dart';
 import '../models/notification.dart';
+import '../utils/numbers.dart';
 import 'api_client.dart';
+import 'chat_service.dart';
 import 'notification_service.dart';
 
 @pragma('vm:entry-point')
@@ -35,6 +38,8 @@ class NotificationAlerts {
   static const taskName = 'trackgeek.notifications.check';
   static const _shownKey = 'trackgeek.notifications.shownIds';
   static const _channelId = 'trackgeek_notifications';
+  static const _chatShownKey = 'trackgeek.chat.shownMessageIds';
+  static const _chatChannelId = 'trackgeek_chat';
   static const checkInterval = Duration(minutes: 15);
 
   static final _plugin = FlutterLocalNotificationsPlugin();
@@ -70,11 +75,22 @@ class NotificationAlerts {
     await _plugin.cancelAll();
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_shownKey);
+    await prefs.remove(_chatShownKey);
   }
 
   static Future<void> markSeen(int unreadCount) async {
     if (!_supported || unreadCount > 0) return;
     await _plugin.cancelAll();
+  }
+
+  static int chatNotificationId(String conversationId) =>
+      'chat:$conversationId'.hashCode & 0x7fffffff;
+
+  static Future<void> cancelChat(String conversationId) async {
+    if (!_supported) return;
+    try {
+      await _plugin.cancel(id: chatNotificationId(conversationId));
+    } catch (_) {}
   }
 
   static Future<void> _requestPermission() async {
@@ -107,26 +123,108 @@ class NotificationAlerts {
       client: http.Client(),
     )..bearerToken = token;
     try {
-      final page = await NotificationService(api)
-          .notifications(itemsPerPage: 20, language: l10n.language);
-      final unread = page.items.where((n) => !n.isRead).toList();
-      final known = prefs.getStringList(_shownKey);
-      final shown = <String>{...?known};
-      final fresh = known == null
-          ? <AppNotification>[]
-          : unread.where((n) => !shown.contains(n.id)).toList();
-      shown.addAll(unread.map((n) => n.id));
-      final alive = page.items.map((n) => n.id).toSet();
-      shown.retainWhere(alive.contains);
-      await prefs.setStringList(_shownKey, shown.toList());
-      if (fresh.isEmpty) return;
-      await _plugin.initialize(settings: _settings);
-      for (final n in fresh.reversed.take(10)) {
-        await _show(n, l10n);
-      }
+      await Future.wait([
+        _checkNotifications(api, prefs, l10n).catchError((_) {}),
+        _checkChat(api, prefs, l10n).catchError((_) {}),
+      ]);
     } finally {
       api.close();
     }
+  }
+
+  static Future<void> _checkNotifications(
+    ApiClient api,
+    SharedPreferences prefs,
+    TrackGeekLocalizations l10n,
+  ) async {
+    final page = await NotificationService(api)
+        .notifications(itemsPerPage: 20, language: l10n.language);
+    final unread = page.items.where((n) => !n.isRead).toList();
+    final known = prefs.getStringList(_shownKey);
+    final shown = <String>{...?known};
+    final fresh = known == null
+        ? <AppNotification>[]
+        : unread.where((n) => !shown.contains(n.id)).toList();
+    shown.addAll(unread.map((n) => n.id));
+    final alive = page.items.map((n) => n.id).toSet();
+    shown.retainWhere(alive.contains);
+    await prefs.setStringList(_shownKey, shown.toList());
+    if (fresh.isEmpty) return;
+    await _plugin.initialize(settings: _settings);
+    for (final n in fresh.reversed.take(10)) {
+      await _show(n, l10n);
+    }
+  }
+
+  static Future<void> _checkChat(
+    ApiClient api,
+    SharedPreferences prefs,
+    TrackGeekLocalizations l10n,
+  ) async {
+    final page = await ChatService(api).conversations(itemsPerPage: 20);
+    final unread = [
+      for (final conversation in page.items)
+        if (conversation.unreadCount > 0 && conversation.lastMessage != null)
+          conversation,
+    ];
+    final known = prefs.getStringList(_chatShownKey);
+    final shown = <String>{...?known};
+    final fresh = known == null
+        ? <ChatConversation>[]
+        : unread.where((c) => !shown.contains(c.lastMessage!.id)).toList();
+    final alive = {
+      for (final conversation in page.items) ?conversation.lastMessage?.id,
+    };
+    shown
+      ..addAll(unread.map((c) => c.lastMessage!.id))
+      ..retainWhere(alive.contains);
+    await prefs.setStringList(_chatShownKey, shown.toList());
+    if (fresh.isEmpty) return;
+    await _plugin.initialize(settings: _settings);
+    for (final conversation in fresh.take(10)) {
+      await _showChat(conversation, l10n);
+    }
+  }
+
+  static Future<void> _showChat(
+    ChatConversation conversation,
+    TrackGeekLocalizations l10n,
+  ) async {
+    final user = conversation.otherUser;
+    final message = conversation.lastMessage!;
+    final title = user == null
+        ? l10n.t('chat:deletedUser')
+        : (user.name.trim().isEmpty ? user.username : user.name.trim());
+    final preview = chatMessagePreviewText(message, l10n.t);
+    final count = conversation.unreadCount;
+    final body = count > 1
+        ? '$preview\n${l10n.t('chat:unreadCount', {'count': count, 'formattedCount': count.humanizedCount()})}'
+        : preview;
+    final imagePath = await _downloadImage(user?.avatarUrl);
+    final bitmap = imagePath == null ? null : FilePathAndroidBitmap(imagePath);
+    await _plugin.show(
+      id: chatNotificationId(conversation.id),
+      title: title,
+      body: body,
+      notificationDetails: NotificationDetails(
+        android: AndroidNotificationDetails(
+          _chatChannelId,
+          l10n.t('chat:notificationChannel'),
+          channelDescription: l10n.t('chat:notificationChannelDescription'),
+          importance: Importance.high,
+          priority: Priority.high,
+          groupKey: _chatChannelId,
+          largeIcon: bitmap,
+          styleInformation: BigTextStyleInformation(body, contentTitle: title),
+        ),
+        iOS: DarwinNotificationDetails(
+          threadIdentifier: 'chat:${conversation.id}',
+          attachments: imagePath == null
+              ? null
+              : [DarwinNotificationAttachment(imagePath)],
+        ),
+      ),
+    );
   }
 
   static Future<void> _show(

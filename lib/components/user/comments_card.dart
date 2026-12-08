@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:hugeicons/hugeicons.dart';
@@ -8,6 +10,8 @@ import '../layout/bottom_padding.dart';
 import '../../l10n/l10n_context.dart';
 import '../../models/profile_comment.dart';
 import '../../services/comment_service.dart';
+import '../../services/report_service.dart';
+import '../report/report_sheet.dart';
 import '../feed/feed_markdown.dart';
 import '../feed/feed_reactions.dart';
 import 'user_widgets.dart';
@@ -116,6 +120,17 @@ class _CommentsCardState extends State<CommentsCard> {
     await _load();
   }
 
+  void _report(String commentId) {
+    unawaited(
+      showReportSheet(
+        context,
+        service: widget.comments.reports,
+        targetType: ReportTargetType.comment,
+        targetId: commentId,
+      ),
+    );
+  }
+
   Future<void> _toggleReaction(ProfileComment comment, String emoji) async {
     final sessionUserId = widget.sessionUserId;
     if (sessionUserId == null) return;
@@ -171,6 +186,7 @@ class _CommentsCardState extends State<CommentsCard> {
               onAdd: (content, spoiler, parentId) =>
                   _add(content, spoiler, parentId: parentId),
               onDelete: _delete,
+              onReport: _report,
               onReaction: _toggleReaction,
             ),
           if (_hasMore)
@@ -317,6 +333,7 @@ class _CommentItem extends StatefulWidget {
     required this.onAdd,
     required this.onDelete,
     required this.onReaction,
+    required this.onReport,
     this.onOpenUser,
     this.depth = 0,
   });
@@ -328,6 +345,7 @@ class _CommentItem extends StatefulWidget {
   final Future<void> Function(String, bool, String?) onAdd;
   final Future<void> Function(String) onDelete;
   final Future<void> Function(ProfileComment, String) onReaction;
+  final ValueChanged<String> onReport;
   final ValueChanged<String>? onOpenUser;
 
   @override
@@ -337,6 +355,15 @@ class _CommentItem extends StatefulWidget {
 class _CommentItemState extends State<_CommentItem> {
   bool _revealed = false;
   bool _deleting = false;
+
+  Future<void> _delete() async {
+    setState(() => _deleting = true);
+    try {
+      await widget.onDelete(widget.comment.id);
+    } catch (_) {
+      if (mounted) setState(() => _deleting = false);
+    }
+  }
 
   void _openReply() {
     FocusManager.instance.primaryFocus?.unfocus();
@@ -403,6 +430,8 @@ class _CommentItemState extends State<_CommentItem> {
     final comment = widget.comment;
     final canDelete =
         comment.userId == widget.sessionUserId || widget.canModerate;
+    final canReport =
+        widget.sessionUserId != null && comment.userId != widget.sessionUserId;
     final counts = <String, int>{};
     for (final reaction in comment.reactions) {
       counts[reaction.emoji] = (counts[reaction.emoji] ?? 0) + 1;
@@ -482,26 +511,34 @@ class _CommentItemState extends State<_CommentItem> {
                       ),
                     ),
                     const Spacer(),
-                    if (canDelete)
-                      IconButton(
+                    if (canDelete || canReport)
+                      PopupMenuButton<String>(
+                        enabled: !_deleting,
+                        padding: EdgeInsets.zero,
                         icon: HugeIcon(
-                          icon: HugeIcons.strokeRoundedDelete02,
-                          size: 14,
+                          icon: HugeIcons.strokeRoundedMoreHorizontal,
+                          size: 16,
                           color: theme.colorScheme.onSurfaceVariant,
                         ),
-                        visualDensity: VisualDensity.compact,
-                        onPressed: _deleting
-                            ? null
-                            : () async {
-                                setState(() => _deleting = true);
-                                try {
-                                  await widget.onDelete(comment.id);
-                                } catch (_) {
-                                  if (mounted) {
-                                    setState(() => _deleting = false);
-                                  }
-                                }
-                              },
+                        onSelected: (action) {
+                          if (action == 'report') {
+                            widget.onReport(comment.id);
+                          } else {
+                            unawaited(_delete());
+                          }
+                        },
+                        itemBuilder: (_) => [
+                          if (canDelete)
+                            PopupMenuItem(
+                              value: 'delete',
+                              child: Text(context.t('common:delete')),
+                            ),
+                          if (canReport)
+                            PopupMenuItem(
+                              value: 'report',
+                              child: Text(context.t('report:targets.Comment')),
+                            ),
+                        ],
                       ),
                   ],
                 ),
@@ -630,6 +667,7 @@ class _CommentItemState extends State<_CommentItem> {
                             onAdd: widget.onAdd,
                             onDelete: widget.onDelete,
                             onReaction: widget.onReaction,
+                            onReport: widget.onReport,
                             onOpenUser: widget.onOpenUser,
                             depth: widget.depth + 1,
                           ),
