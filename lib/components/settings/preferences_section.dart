@@ -47,10 +47,12 @@ class PreferencesSection extends StatefulWidget {
     super.key,
     required this.session,
     required this.settings,
+    this.onChatPresenceChanged,
   });
 
   final SessionController session;
   final SettingsService settings;
+  final VoidCallback? onChatPresenceChanged;
 
   @override
   State<PreferencesSection> createState() => _PreferencesSectionState();
@@ -112,6 +114,11 @@ class _PreferencesSectionState extends State<PreferencesSection> {
       return;
     }
     await L10nScope.read(context).setAccountLanguage(language);
+  }
+
+  Future<void> _setShowChatPresence(bool value) async {
+    final saved = await _patch({'showChatPresence': value});
+    if (saved) widget.onChatPresenceChanged?.call();
   }
 
   Future<void> _toggleType(MediaType type, bool enabled) async {
@@ -225,6 +232,33 @@ class _PreferencesSectionState extends State<PreferencesSection> {
                   ],
                 ),
               ),
+          ],
+        ),
+        const SizedBox(height: 16),
+        SettingsCard(
+          icon: HugeIcons.strokeRoundedLockKey,
+          title: context.t('settings:preferences.privacy.title'),
+          description: context.t('settings:preferences.privacy.description'),
+          children: [
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              value: widget.session.user?.showChatPresence ?? true,
+              onChanged: _pending
+                  ? null
+                  : (value) {
+                      HapticsHelper.light();
+                      _setShowChatPresence(value);
+                    },
+              title: Text(
+                context.t('settings:preferences.showChatPresence.title'),
+              ),
+              subtitle: Text(
+                context.t('settings:preferences.showChatPresence.description'),
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ),
           ],
         ),
       ],

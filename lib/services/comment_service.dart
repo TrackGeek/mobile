@@ -3,6 +3,7 @@ import '../models/feed_entry.dart';
 import '../models/paginated_page.dart';
 import '../models/profile_comment.dart';
 import 'api_client.dart';
+import 'report_service.dart';
 
 typedef CommentTarget = ({String type, String id});
 
@@ -20,6 +21,8 @@ class CommentService {
   const CommentService(this._api);
 
   final ApiClient _api;
+
+  ReportService get reports => ReportService(_api);
 
   Map<String, String> _params(CommentTarget target) => {
     'type': target.type,

@@ -6,6 +6,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:hugeicons/hugeicons.dart';
 
+import '../components/report/report_sheet.dart';
 import '../components/user/activity_tab.dart';
 import '../components/user/favorites_tab.dart';
 import '../components/user/follows_tab.dart';
@@ -18,6 +19,7 @@ import '../components/user/profile_error.dart';
 import '../components/user/progress_tab.dart';
 import '../components/user/reviews_tab.dart';
 import '../components/user/screenshots_tab.dart';
+import '../controllers/chat_controller.dart';
 import '../controllers/feed_controller.dart';
 import '../controllers/session_controller.dart';
 import '../l10n/l10n_context.dart';
@@ -36,8 +38,10 @@ import '../services/list_service.dart';
 import '../services/media_detail_service.dart';
 import '../services/person_service.dart';
 import '../services/progress_service.dart';
+import '../services/report_service.dart';
 import '../services/review_service.dart';
 import '../services/user_service.dart';
+import 'chat_thread_page.dart';
 import 'media_detail_page.dart';
 import 'person_page.dart';
 import '../utils/numbers.dart';
@@ -67,6 +71,8 @@ class ProfilePage extends StatefulWidget {
     required this.details,
     required this.people,
     required this.api,
+    this.chat,
+    this.reports,
     this.username,
     this.initialTab,
     this.onOpenShop,
@@ -86,6 +92,8 @@ class ProfilePage extends StatefulWidget {
   final MediaDetailService details;
   final PersonService people;
   final ApiClient api;
+  final ChatController? chat;
+  final ReportService? reports;
   final String? username;
   final String? initialTab;
   final VoidCallback? onOpenShop;
@@ -110,6 +118,7 @@ class _ProfilePageState extends State<ProfilePage> implements ScrollableTab {
   late String _tab = widget.initialTab ?? 'overview';
   MediaType? _progressType;
   FeedController? _activityController;
+  String? _watchedUserId;
 
   bool get _isOwner =>
       widget.session.user?.id != null && widget.session.user?.id == _user?.id;
@@ -122,6 +131,7 @@ class _ProfilePageState extends State<ProfilePage> implements ScrollableTab {
 
   @override
   void dispose() {
+    _watchPresence(null);
     _activityController?.dispose();
     for (final c in _scrolls.values) {
       c.dispose();
@@ -176,6 +186,7 @@ class _ProfilePageState extends State<ProfilePage> implements ScrollableTab {
         _user = user;
         _loading = false;
       });
+      _watchPresence(user.id);
       unawaited(_loadFollowStatus(user));
     } on ApiException catch (error) {
       if (!mounted) return;
@@ -190,6 +201,43 @@ class _ProfilePageState extends State<ProfilePage> implements ScrollableTab {
         _loading = false;
       });
     }
+  }
+
+  void _watchPresence(String? userId) {
+    final presence = widget.chat?.presence;
+    if (presence == null || userId == _watchedUserId) return;
+    final previous = _watchedUserId;
+    if (previous != null) presence.unwatch([previous]);
+    if (userId != null) presence.watch([userId]);
+    _watchedUserId = userId;
+  }
+
+  void _openChat(UserProfile user) {
+    final chat = widget.chat;
+    final reports = widget.reports;
+    if (chat == null || reports == null) return;
+    unawaited(
+      startChatWith(
+        context,
+        chat: chat,
+        reports: reports,
+        userId: user.id,
+        onOpenUser: _openUser,
+      ),
+    );
+  }
+
+  void _reportUser(UserProfile user) {
+    final reports = widget.reports;
+    if (reports == null) return;
+    unawaited(
+      showReportSheet(
+        context,
+        service: reports,
+        targetType: ReportTargetType.user,
+        targetId: user.id,
+      ),
+    );
   }
 
   Future<void> _loadFollowStatus(UserProfile user) async {
@@ -278,6 +326,8 @@ class _ProfilePageState extends State<ProfilePage> implements ScrollableTab {
           details: widget.details,
           people: widget.people,
           api: widget.api,
+          chat: widget.chat,
+          reports: widget.reports,
           username: username,
           onOpenSettings: widget.onOpenSettings,
         ),
@@ -395,6 +445,21 @@ class _ProfilePageState extends State<ProfilePage> implements ScrollableTab {
                   tooltip: context.t('common:tryAgain'),
                   icon: const HugeIcon(icon: HugeIcons.strokeRoundedRefresh),
                 ),
+              if (user != null &&
+                  !_isOwner &&
+                  widget.session.user != null &&
+                  widget.reports != null)
+                PopupMenuButton<void>(
+                  icon: const HugeIcon(
+                    icon: HugeIcons.strokeRoundedMoreVertical,
+                  ),
+                  itemBuilder: (_) => [
+                    PopupMenuItem<void>(
+                      onTap: () => _reportUser(user),
+                      child: Text(context.t('report:targets.User')),
+                    ),
+                  ],
+                ),
             ],
           ),
           body: SafeArea(
@@ -414,18 +479,31 @@ class _ProfilePageState extends State<ProfilePage> implements ScrollableTab {
                       SliverToBoxAdapter(
                         child: Column(
                           children: [
-                            ProfileHeader(
-                              key: isNested ? null : TourKeys.profileHeader,
-                              user: user,
-                              isOwner: _isOwner,
-                              isAuthenticated: widget.session.user != null,
-                              isFollowing: _followStatus?.isFollowing == true,
-                              followsYou: _followStatus?.followsYou == true,
-                              followBusy: _followBusy,
-                              onFollow: _toggleFollow,
-                              onEdit: widget.onOpenSettings,
-                              onOpenFollowers: () => _setTab('followers'),
-                              onOpenFollowing: () => _setTab('following'),
+                            ListenableBuilder(
+                              listenable:
+                                  widget.chat?.presence ??
+                                  const _NoListenable(),
+                              builder: (context, _) => ProfileHeader(
+                                key: isNested ? null : TourKeys.profileHeader,
+                                presence: widget.chat?.presence.of(user.id),
+                                onMessage:
+                                    widget.chat != null &&
+                                        !_isOwner &&
+                                        _followStatus?.isFollowing == true &&
+                                        _followStatus?.followsYou == true
+                                    ? () => _openChat(user)
+                                    : null,
+                                user: user,
+                                isOwner: _isOwner,
+                                isAuthenticated: widget.session.user != null,
+                                isFollowing: _followStatus?.isFollowing == true,
+                                followsYou: _followStatus?.followsYou == true,
+                                followBusy: _followBusy,
+                                onFollow: _toggleFollow,
+                                onEdit: widget.onOpenSettings,
+                                onOpenFollowers: () => _setTab('followers'),
+                                onOpenFollowing: () => _setTab('following'),
+                              ),
                             ),
                             const SizedBox(height: 16),
                             ProfileTabs(
@@ -602,4 +680,14 @@ class _ProfilePageState extends State<ProfilePage> implements ScrollableTab {
     });
     return const SizedBox.shrink();
   }
+}
+
+class _NoListenable implements Listenable {
+  const _NoListenable();
+
+  @override
+  void addListener(VoidCallback listener) {}
+
+  @override
+  void removeListener(VoidCallback listener) {}
 }

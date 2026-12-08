@@ -10,12 +10,16 @@ import 'app/api_config.dart';
 import 'app/server_config.dart';
 import 'app/trackgeek_app.dart';
 import 'components/layout/friendly_error_view.dart';
+import 'controllers/chat_controller.dart';
+import 'controllers/presence_controller.dart';
 import 'controllers/session_controller.dart';
 import 'l10n/l10n_context.dart';
 import 'l10n/trackgeek_localizations.dart';
 import 'services/activity_service.dart';
 import 'services/api_client.dart';
 import 'services/auth_service.dart';
+import 'services/chat_service.dart';
+import 'services/chat_socket.dart';
 import 'services/comment_service.dart';
 import 'services/external_sign_in.dart';
 import 'services/favorite_service.dart';
@@ -25,7 +29,9 @@ import 'services/media_detail_service.dart';
 import 'services/notification_alerts.dart';
 import 'services/notification_service.dart';
 import 'services/person_service.dart';
+import 'services/presence_service.dart';
 import 'services/progress_service.dart';
+import 'services/report_service.dart';
 import 'services/review_service.dart';
 import 'services/search_service.dart';
 import 'services/settings_service.dart';
@@ -66,7 +72,25 @@ Future<void> main() async {
   );
   await session.restore();
   dataxamas.identify(session.user?.id);
-  session.addListener(() => dataxamas.identify(session.user?.id));
+  final chatSocket = ChatSocket(api);
+  final presence = PresenceController(PresenceService(api), chatSocket);
+  final chat = ChatController(
+    service: ChatService(api),
+    socket: chatSocket,
+    presence: presence,
+    currentUserId: () => session.user?.id,
+  );
+  var wasLoggedIn = session.loggedIn;
+  chatSocket.sync(loggedIn: session.loggedIn);
+  session.addListener(() {
+    dataxamas.identify(session.user?.id);
+    chatSocket.sync(loggedIn: session.loggedIn);
+    if (wasLoggedIn && !session.loggedIn) {
+      chat.reset();
+      presence.reset();
+    }
+    wasLoggedIn = session.loggedIn;
+  });
   if (session.loggedIn) unawaited(NotificationAlerts.enable());
   final appLinks = AppLinks();
   appLinks.uriLinkStream.listen((uri) {
@@ -103,6 +127,8 @@ Future<void> main() async {
           genres: GenreService(client: client),
           shop: ShopService(api),
           notifications: NotificationService(api),
+          chat: chat,
+          reports: ReportService(api),
         ),
       ),
     ),

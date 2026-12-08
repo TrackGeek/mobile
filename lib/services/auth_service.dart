@@ -23,6 +23,7 @@ class SessionUser {
     this.profileTitle,
     this.bannerEffect,
     this.twoFactorEnabled = false,
+    this.showChatPresence = true,
     this.createdAt,
   });
 
@@ -53,6 +54,7 @@ class SessionUser {
       profileTitle: p['title'] as String?,
       bannerEffect: p['bannerEffect'] as String?,
       twoFactorEnabled: json['twoFactorEnabled'] as bool? ?? false,
+      showChatPresence: p['showChatPresence'] as bool? ?? true,
       createdAt: DateTime.tryParse('${json['createdAt'] ?? ''}'),
     );
   }
@@ -76,6 +78,7 @@ class SessionUser {
   final String? profileTitle;
   final String? bannerEffect;
   final bool twoFactorEnabled;
+  final bool showChatPresence;
   final DateTime? createdAt;
 }
 
