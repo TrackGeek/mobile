@@ -1,5 +1,7 @@
 import 'dart:ui';
 
+import 'translatable_markdown.dart';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
 import 'package:hugeicons/hugeicons.dart';
@@ -268,10 +270,7 @@ class _PostCardState extends State<PostCard> {
                 onReveal: () => setState(() => _revealed = true),
               )
             else ...[
-              MarkdownBody(
-                data: visible,
-                styleSheet: feedMarkdownStyleSheet(theme),
-              ),
+              TranslatableMarkdown(data: visible),
               if (isLong)
                 InkWell(
                   onTap: () => setState(() => _expanded = !_expanded),

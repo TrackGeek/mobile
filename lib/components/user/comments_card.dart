@@ -1,7 +1,9 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:flutter_markdown_plus/flutter_markdown_plus.dart';
+
+import '../feed/translatable_markdown.dart';
+
 import 'package:hugeicons/hugeicons.dart';
 import 'package:intl/intl.dart';
 
@@ -543,10 +545,7 @@ class _CommentItemState extends State<_CommentItem> {
                   ],
                 ),
                 if (showBody)
-                  MarkdownBody(
-                    data: comment.content,
-                    styleSheet: feedMarkdownStyleSheet(Theme.of(context)),
-                  )
+                  TranslatableMarkdown(data: comment.content)
                 else
                   InkWell(
                     onTap: () => setState(() => _revealed = true),
