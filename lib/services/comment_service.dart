@@ -1,3 +1,4 @@
+import '../app/dataxamas.dart';
 import '../models/api_exception.dart';
 import '../models/feed_entry.dart';
 import '../models/paginated_page.dart';
@@ -64,16 +65,22 @@ class CommentService {
     required String content,
     bool isSpoiler = false,
     String? parentId,
-  }) => _api.requestJson(
-    'POST',
-    'comment',
-    body: {
-      ..._params(target),
-      'content': content,
-      'isSpoiler': isSpoiler,
-      'parentId': ?parentId,
-    },
-  );
+  }) async {
+    await _api.requestJson(
+      'POST',
+      'comment',
+      body: {
+        ..._params(target),
+        'content': content,
+        'isSpoiler': isSpoiler,
+        'parentId': ?parentId,
+      },
+    );
+    dataxamas.track('comment_create', {
+      'target': target.type,
+      'reply': parentId != null,
+    });
+  }
 
   Future<void> deleteComment(String commentId) =>
       _api.requestJson('DELETE', 'comment/$commentId');

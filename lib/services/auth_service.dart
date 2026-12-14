@@ -1,3 +1,4 @@
+import '../app/dataxamas.dart';
 import '../models/api_exception.dart';
 import '../models/oauth_app.dart';
 import 'api_client.dart';
@@ -411,6 +412,7 @@ class AuthService {
       body: {'callbackURL': '$webBaseUrl/account-deleted'},
       headers: _cookieHeader,
     );
+    dataxamas.track('account_delete');
   }
 
   Future<TwoFactorSetup> twoFactorEnable(String password) async {
@@ -505,6 +507,7 @@ class AuthService {
       body: {'response': response, 'name': ?name},
       headers: _cookieHeader,
     );
+    dataxamas.track('passkey_add');
   }
 
   Future<void> deletePasskey(String id) async {

@@ -101,8 +101,10 @@ class BookService {
     });
   }
 
-  Future<void> deleteProgress(String bookProgressId) =>
-      _api.requestJson('DELETE', 'book/progress/$bookProgressId');
+  Future<void> deleteProgress(String bookProgressId) async {
+    await _api.requestJson('DELETE', 'book/progress/$bookProgressId');
+    dataxamas.track('progress_delete', {'type': 'book'});
+  }
 
   Future<void> refresh(int hardcoverId) => _api.requestJson(
     'POST',

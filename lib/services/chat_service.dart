@@ -1,3 +1,4 @@
+import '../app/dataxamas.dart';
 import '../models/api_exception.dart';
 import '../models/chat.dart';
 import '../models/paginated_page.dart';
@@ -136,6 +137,7 @@ class ChatService {
         'content': content,
       },
     );
+    dataxamas.track('chat_message_send', {'type': type.name});
     return _message(res.json?['message']);
   }
 
@@ -152,6 +154,7 @@ class ChatService {
       filename: filename,
       mimeType: mimeType,
     );
+    dataxamas.track('chat_message_send', {'type': ChatMessageType.image.name});
     return _message(res.json?['message']);
   }
 

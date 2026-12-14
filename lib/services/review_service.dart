@@ -133,6 +133,10 @@ class ReviewService {
         ...fields,
       },
     );
+    dataxamas.track('review_update', {
+      'type': review.type.slug,
+      'id': '${review.media?['id']}',
+    });
   }
 
   Future<FeedReaction?> toggleReaction(

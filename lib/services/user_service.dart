@@ -1,3 +1,4 @@
+import '../app/dataxamas.dart';
 import '../models/api_exception.dart';
 import '../models/discord_presence.dart';
 import '../models/follow.dart';
@@ -61,11 +62,15 @@ class UserService {
     );
   }
 
-  Future<void> follow(String userId, {String? language}) =>
-      _api.requestJson('POST', 'user/follow/$userId', language: language);
+  Future<void> follow(String userId, {String? language}) async {
+    await _api.requestJson('POST', 'user/follow/$userId', language: language);
+    dataxamas.track('follow', {'userId': userId});
+  }
 
-  Future<void> unfollow(String userId, {String? language}) =>
-      _api.requestJson('POST', 'user/unfollow/$userId', language: language);
+  Future<void> unfollow(String userId, {String? language}) async {
+    await _api.requestJson('POST', 'user/unfollow/$userId', language: language);
+    dataxamas.track('unfollow', {'userId': userId});
+  }
 
   Future<PaginatedPage<FollowEntry>> followers(
     String userId, {

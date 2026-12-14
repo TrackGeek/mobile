@@ -132,11 +132,15 @@ class TvShowService {
     });
   }
 
-  Future<void> deleteProgress(String progressId) =>
-      _api.requestJson('DELETE', 'tv/progress/$progressId');
+  Future<void> deleteProgress(String progressId) async {
+    await _api.requestJson('DELETE', 'tv/progress/$progressId');
+    dataxamas.track('progress_delete', {'type': 'tv'});
+  }
 
-  Future<void> resetTracking(String tvShowId) =>
-      _api.requestJson('DELETE', 'tv/tracking/$tvShowId');
+  Future<void> resetTracking(String tvShowId) async {
+    await _api.requestJson('DELETE', 'tv/tracking/$tvShowId');
+    dataxamas.track('progress_delete', {'type': 'tv', 'id': tvShowId});
+  }
 
   Future<void> refresh(int tmdbId) =>
       _api.requestJson('POST', 'tv/refresh', body: {'tmdbId': tmdbId});
