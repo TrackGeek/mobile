@@ -114,7 +114,6 @@ jobs:
         if: github.ref == 'refs/heads/main'
         env:
           TAG: ${{ needs.check-version.outputs.tag }}
-        # Forced because a previous run may have pushed the tag and failed before publishing the APK.
         run: |
           git config user.name "TrackGeekBot"
           git config user.email "256638171+TrackGeekBot@users.noreply.github.com"
