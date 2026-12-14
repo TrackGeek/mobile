@@ -14,7 +14,6 @@ import '../../models/profile_comment.dart';
 import '../../services/comment_service.dart';
 import '../../services/report_service.dart';
 import '../report/report_sheet.dart';
-import '../feed/feed_markdown.dart';
 import '../feed/feed_reactions.dart';
 import 'user_widgets.dart';
 import '../../utils/numbers.dart';
