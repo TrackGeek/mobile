@@ -215,4 +215,11 @@ class ListService {
     'list/$listId/item',
     body: {'listItemId': listItemId},
   );
+
+  Future<void> reorderItems(String listId, List<String> listItemIds) =>
+      _api.requestJson(
+        'PATCH',
+        'list/$listId/item/order',
+        body: {'listItemIds': listItemIds},
+      );
 }
