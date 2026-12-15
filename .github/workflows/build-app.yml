@@ -1,0 +1,138 @@
+name: Build
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check-version:
+    name: Check version
+    runs-on: ubuntu-latest
+    outputs:
+      name: ${{ steps.version.outputs.name }}
+      number: ${{ steps.version.outputs.number }}
+      tag: ${{ steps.version.outputs.tag }}
+      exists: ${{ steps.release.outputs.exists }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Read version from pubspec.yaml
+        id: version
+        shell: bash
+        run: |
+          VERSION="$(awk '/^version: / { print $2; exit }' pubspec.yaml)"
+          if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+\+[0-9]+$ ]]; then
+            echo "::error file=pubspec.yaml::Invalid version '$VERSION', expected X.Y.Z+N"
+            exit 1
+          fi
+          {
+            echo "name=${VERSION%%+*}"
+            echo "number=${VERSION#*+}"
+            echo "tag=v${VERSION%%+*}"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Check if the APK was already released
+        id: release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.version.outputs.tag }}
+        run: |
+          ASSETS="$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases" \
+            --jq '.[] | select(.tag_name == env.TAG) | .assets[].name')"
+          if grep -qxF "trackgeek-$TAG.apk" <<< "$ASSETS"; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+            echo "::notice::$TAG already has an APK, skipping build. Bump the version in pubspec.yaml to release again."
+          else
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  android-build-apk:
+    name: Build Android APK
+    needs: check-version
+    if: needs.check-version.outputs.exists == 'false'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      VERSION_NAME: ${{ needs.check-version.outputs.name }}
+      BUILD_NUMBER: ${{ needs.check-version.outputs.number }}
+      APK_FILE: trackgeek-${{ needs.check-version.outputs.tag }}.apk
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Setup Java
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Configure Android signing
+        shell: bash
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          echo "$KEYSTORE_BASE64" | base64 -d > android/app/release.jks
+          {
+            echo "storeFile=release.jks"
+            echo "storePassword=$KEYSTORE_PASSWORD"
+            echo "keyAlias=$KEY_ALIAS"
+            echo "keyPassword=${KEY_PASSWORD:-$KEYSTORE_PASSWORD}"
+          } > android/key.properties
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Build release APK
+        run: |
+          flutter build apk --release \
+            --build-name="$VERSION_NAME" \
+            --build-number="$BUILD_NUMBER" \
+            --dart-define=TRACKGEEK_API_URL=${{ vars.TRACKGEEK_API_URL || 'https://api.trackgeek.net' }} \
+            --dart-define=TRACKGEEK_GOOGLE_CLIENT_ID=${{ vars.TRACKGEEK_GOOGLE_CLIENT_ID }} \
+            --dart-define=DATAXAMAS_API_KEY=${{ vars.DATAXAMAS_API_KEY }}
+
+      - name: Rename APK
+        run: mv build/app/outputs/flutter-apk/app-release.apk "$APK_FILE"
+
+      - name: Create release tag
+        if: github.ref == 'refs/heads/main'
+        env:
+          TAG: ${{ needs.check-version.outputs.tag }}
+        run: |
+          git config user.name "TrackGeekBot"
+          git config user.email "256638171+TrackGeekBot@users.noreply.github.com"
+          git tag -fa "$TAG" -m "TrackGeek $TAG"
+          git push --force origin "refs/tags/$TAG"
+
+      - name: Create GitHub release
+        if: github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: ${{ needs.check-version.outputs.tag }}
+          name: ${{ needs.check-version.outputs.tag }}
+          generate_release_notes: true
+          fail_on_unmatched_files: true
+          files: ${{ env.APK_FILE }}
+
+      - name: Upload APK artifact
+        if: github.ref != 'refs/heads/main'
+        uses: actions/upload-artifact@v7
+        with:
+          name: apk
+          path: ${{ env.APK_FILE }}

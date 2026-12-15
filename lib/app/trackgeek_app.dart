@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../controllers/chat_controller.dart';
 import '../controllers/session_controller.dart';
 import '../l10n/l10n_context.dart';
 import '../pages/auth_gate_page.dart';
@@ -13,6 +14,7 @@ import '../services/media_detail_service.dart';
 import '../services/notification_service.dart';
 import '../services/person_service.dart';
 import '../services/progress_service.dart';
+import '../services/report_service.dart';
 import '../services/review_service.dart';
 import '../services/search_service.dart';
 import '../services/settings_service.dart';
@@ -46,6 +48,8 @@ class TrackGeekApp extends StatelessWidget {
     required this.genres,
     required this.shop,
     required this.notifications,
+    required this.chat,
+    required this.reports,
   });
 
   final SearchGateway search;
@@ -66,6 +70,8 @@ class TrackGeekApp extends StatelessWidget {
   final GenreService genres;
   final ShopService shop;
   final NotificationService notifications;
+  final ChatController chat;
+  final ReportService reports;
 
   @override
   Widget build(BuildContext context) {
@@ -106,6 +112,8 @@ class TrackGeekApp extends StatelessWidget {
             genres: genres,
             shop: shop,
             notifications: notifications,
+            chat: chat,
+            reports: reports,
           );
         },
       ),

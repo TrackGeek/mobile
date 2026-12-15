@@ -124,11 +124,15 @@ class GameService {
     });
   }
 
-  Future<void> deleteProgress(String gameProgressId) =>
-      _api.requestJson('DELETE', 'game/progress/$gameProgressId');
+  Future<void> deleteProgress(String gameProgressId) async {
+    await _api.requestJson('DELETE', 'game/progress/$gameProgressId');
+    dataxamas.track('progress_delete', {'type': 'game'});
+  }
 
-  Future<void> resetTracking(String gameId) =>
-      _api.requestJson('DELETE', 'game/tracking/$gameId');
+  Future<void> resetTracking(String gameId) async {
+    await _api.requestJson('DELETE', 'game/tracking/$gameId');
+    dataxamas.track('progress_delete', {'type': 'game', 'id': gameId});
+  }
 
   Future<void> refresh(int igdbId) =>
       _api.requestJson('POST', 'game/refresh', body: {'igdbId': igdbId});

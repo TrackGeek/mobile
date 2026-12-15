@@ -1,3 +1,4 @@
+import '../app/dataxamas.dart';
 import '../models/api_exception.dart';
 import '../models/oauth_app.dart';
 import 'api_client.dart';
@@ -23,6 +24,7 @@ class SessionUser {
     this.profileTitle,
     this.bannerEffect,
     this.twoFactorEnabled = false,
+    this.showChatPresence = true,
     this.createdAt,
   });
 
@@ -53,6 +55,7 @@ class SessionUser {
       profileTitle: p['title'] as String?,
       bannerEffect: p['bannerEffect'] as String?,
       twoFactorEnabled: json['twoFactorEnabled'] as bool? ?? false,
+      showChatPresence: p['showChatPresence'] as bool? ?? true,
       createdAt: DateTime.tryParse('${json['createdAt'] ?? ''}'),
     );
   }
@@ -76,6 +79,7 @@ class SessionUser {
   final String? profileTitle;
   final String? bannerEffect;
   final bool twoFactorEnabled;
+  final bool showChatPresence;
   final DateTime? createdAt;
 }
 
@@ -408,6 +412,7 @@ class AuthService {
       body: {'callbackURL': '$webBaseUrl/account-deleted'},
       headers: _cookieHeader,
     );
+    dataxamas.track('account_delete');
   }
 
   Future<TwoFactorSetup> twoFactorEnable(String password) async {
@@ -502,6 +507,7 @@ class AuthService {
       body: {'response': response, 'name': ?name},
       headers: _cookieHeader,
     );
+    dataxamas.track('passkey_add');
   }
 
   Future<void> deletePasskey(String id) async {

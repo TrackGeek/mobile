@@ -93,8 +93,10 @@ class MovieService {
     });
   }
 
-  Future<void> deleteProgress(String progressId) =>
-      _api.requestJson('DELETE', 'movie/progress/$progressId');
+  Future<void> deleteProgress(String progressId) async {
+    await _api.requestJson('DELETE', 'movie/progress/$progressId');
+    dataxamas.track('progress_delete', {'type': 'movie'});
+  }
 
   Future<void> refresh(int tmdbId) =>
       _api.requestJson('POST', 'movie/refresh', body: {'id': tmdbId});

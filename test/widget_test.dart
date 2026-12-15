@@ -6,12 +6,16 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:trackgeek/app/api_config.dart';
 import 'package:trackgeek/app/server_config.dart';
 import 'package:trackgeek/app/trackgeek_app.dart';
+import 'package:trackgeek/controllers/chat_controller.dart';
+import 'package:trackgeek/controllers/presence_controller.dart';
 import 'package:trackgeek/controllers/session_controller.dart';
 import 'package:trackgeek/l10n/l10n_context.dart';
 import 'package:trackgeek/pages/settings_page.dart';
 import 'package:trackgeek/services/activity_service.dart';
 import 'package:trackgeek/services/api_client.dart';
 import 'package:trackgeek/services/auth_service.dart';
+import 'package:trackgeek/services/chat_service.dart';
+import 'package:trackgeek/services/chat_socket.dart';
 import 'package:trackgeek/services/comment_service.dart';
 import 'package:trackgeek/services/favorite_service.dart';
 import 'package:trackgeek/services/game_service.dart';
@@ -20,6 +24,8 @@ import 'package:trackgeek/services/media_detail_service.dart';
 import 'package:trackgeek/services/notification_service.dart';
 import 'package:trackgeek/services/person_service.dart';
 import 'package:trackgeek/services/progress_service.dart';
+import 'package:trackgeek/services/presence_service.dart';
+import 'package:trackgeek/services/report_service.dart';
 import 'package:trackgeek/services/review_service.dart';
 import 'package:trackgeek/services/settings_service.dart';
 import 'package:trackgeek/services/genre_service.dart';
@@ -36,6 +42,7 @@ ApiClient _api() => ApiClient(
 
 Widget _app() {
   final api = _api();
+  final socket = ChatSocket(api);
   return TrackGeekApp(
     search: FakeSearchGateway(),
     details: MediaDetailService(api),
@@ -57,6 +64,13 @@ Widget _app() {
     ),
     shop: ShopService(api),
     notifications: NotificationService(api),
+    chat: ChatController(
+      service: ChatService(api),
+      socket: socket,
+      presence: PresenceController(PresenceService(api), socket),
+      currentUserId: () => null,
+    ),
+    reports: ReportService(api),
   );
 }
 

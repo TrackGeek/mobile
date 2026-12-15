@@ -130,8 +130,10 @@ class AnimeService {
     });
   }
 
-  Future<void> deleteProgress(String animeProgressId) =>
-      _api.requestJson('DELETE', 'anime/progress/$animeProgressId');
+  Future<void> deleteProgress(String animeProgressId) async {
+    await _api.requestJson('DELETE', 'anime/progress/$animeProgressId');
+    dataxamas.track('progress_delete', {'type': 'anime'});
+  }
 
   Future<List<AnimeEpisodeWatch>> episodeWatch(
     String userId,

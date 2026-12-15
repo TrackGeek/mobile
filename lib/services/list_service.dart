@@ -126,16 +126,21 @@ class ListService {
     required String mediaId,
     required String userId,
     required bool isMember,
-  }) => _api.requestJson(
-    isMember ? 'DELETE' : 'POST',
-    'list/$listId/item',
-    body: {
-      'type': listApiType[type]!,
-      'listId': listId,
-      'userId': userId,
-      listMediaIdField[type]!: mediaId,
-    },
-  );
+  }) async {
+    await _api.requestJson(
+      isMember ? 'DELETE' : 'POST',
+      'list/$listId/item',
+      body: {
+        'type': listApiType[type]!,
+        'listId': listId,
+        'userId': userId,
+        listMediaIdField[type]!: mediaId,
+      },
+    );
+    if (!isMember) {
+      dataxamas.track('list_item_add', {'type': type.slug, 'id': mediaId});
+    }
+  }
 
   Future<PaginatedPage<UserListGroup>> listsByUser(
     String userId, {

@@ -77,8 +77,10 @@ class MangaService {
     });
   }
 
-  Future<void> deleteProgress(String mangaProgressId) =>
-      _api.requestJson('DELETE', 'manga/progress/$mangaProgressId');
+  Future<void> deleteProgress(String mangaProgressId) async {
+    await _api.requestJson('DELETE', 'manga/progress/$mangaProgressId');
+    dataxamas.track('progress_delete', {'type': 'manga'});
+  }
 
   Future<void> refresh(int anilistId) =>
       _api.requestJson('POST', 'manga/refresh', body: {'anilistId': anilistId});

@@ -33,12 +33,14 @@ class SettingsPage extends StatefulWidget {
     required this.settings,
     required this.auth,
     this.passkeySource,
+    this.onChatPresenceChanged,
   });
 
   final SessionController session;
   final SettingsService settings;
   final AuthService auth;
   final PasskeyAssertionSource? passkeySource;
+  final VoidCallback? onChatPresenceChanged;
 
   @override
   State<SettingsPage> createState() => _SettingsPageState();
@@ -131,6 +133,7 @@ class _SettingsPageState extends State<SettingsPage> {
       'preferences' => PreferencesSection(
         session: widget.session,
         settings: widget.settings,
+        onChatPresenceChanged: widget.onChatPresenceChanged,
       ),
       'watch-links' => WatchLinksCard(settings: widget.settings),
       'notifications' => NotificationsCard(settings: widget.settings),

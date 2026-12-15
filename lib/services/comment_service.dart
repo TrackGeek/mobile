@@ -1,8 +1,10 @@
+import '../app/dataxamas.dart';
 import '../models/api_exception.dart';
 import '../models/feed_entry.dart';
 import '../models/paginated_page.dart';
 import '../models/profile_comment.dart';
 import 'api_client.dart';
+import 'report_service.dart';
 
 typedef CommentTarget = ({String type, String id});
 
@@ -20,6 +22,8 @@ class CommentService {
   const CommentService(this._api);
 
   final ApiClient _api;
+
+  ReportService get reports => ReportService(_api);
 
   Map<String, String> _params(CommentTarget target) => {
     'type': target.type,
@@ -61,16 +65,22 @@ class CommentService {
     required String content,
     bool isSpoiler = false,
     String? parentId,
-  }) => _api.requestJson(
-    'POST',
-    'comment',
-    body: {
-      ..._params(target),
-      'content': content,
-      'isSpoiler': isSpoiler,
-      'parentId': ?parentId,
-    },
-  );
+  }) async {
+    await _api.requestJson(
+      'POST',
+      'comment',
+      body: {
+        ..._params(target),
+        'content': content,
+        'isSpoiler': isSpoiler,
+        'parentId': ?parentId,
+      },
+    );
+    dataxamas.track('comment_create', {
+      'target': target.type,
+      'reply': parentId != null,
+    });
+  }
 
   Future<void> deleteComment(String commentId) =>
       _api.requestJson('DELETE', 'comment/$commentId');

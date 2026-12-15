@@ -1,3 +1,4 @@
+import '../app/dataxamas.dart';
 import '../models/api_exception.dart';
 import '../models/feed_entry.dart';
 import '../models/feed_normalize.dart';
@@ -135,6 +136,10 @@ class ActivityService {
         },
       },
     );
+    dataxamas.track('post_create', {
+      'spoiler': isSpoiler,
+      'type': ?mediaType?.slug,
+    });
   }
 
   Future<void> updatePost(

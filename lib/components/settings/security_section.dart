@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../app/dataxamas.dart';
 import '../../controllers/session_controller.dart';
 import '../../l10n/l10n_context.dart';
 import '../../services/auth_service.dart';
@@ -593,6 +594,7 @@ class _TwoFactorCardState extends State<TwoFactorCard> {
     setState(() => _pending = true);
     try {
       await widget.auth.twoFactorVerifyTotp(code);
+      dataxamas.track('two_factor_enable');
       await widget.session.refresh();
       _reset();
       if (mounted) {

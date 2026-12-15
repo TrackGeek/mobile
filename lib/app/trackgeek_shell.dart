@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:hugeicons/hugeicons.dart';
 
+import '../controllers/chat_controller.dart';
 import '../controllers/session_controller.dart';
 import 'dataxamas.dart';
 import 'scrollable_tab.dart';
@@ -13,6 +14,7 @@ import '../l10n/l10n_context.dart';
 import '../models/media_type.dart';
 import '../pages/home_page.dart';
 import '../pages/media_detail_page.dart';
+import '../pages/messages_page.dart';
 import '../pages/notifications_page.dart';
 import '../pages/profile_page.dart';
 import '../pages/search_page.dart';
@@ -30,6 +32,7 @@ import '../services/notification_alerts.dart';
 import '../services/notification_service.dart';
 import '../services/person_service.dart';
 import '../services/progress_service.dart';
+import '../services/report_service.dart';
 import '../services/review_service.dart';
 import '../services/search_service.dart';
 import '../services/settings_service.dart';
@@ -58,6 +61,8 @@ class TrackGeekShell extends StatefulWidget {
     required this.genres,
     required this.shop,
     required this.notifications,
+    required this.chat,
+    required this.reports,
   });
 
   final SearchGateway search;
@@ -77,6 +82,8 @@ class TrackGeekShell extends StatefulWidget {
   final GenreService genres;
   final ShopService shop;
   final NotificationService notifications;
+  final ChatController chat;
+  final ReportService reports;
 
   @override
   State<TrackGeekShell> createState() => _TrackGeekShellState();
@@ -84,14 +91,25 @@ class TrackGeekShell extends StatefulWidget {
 
 class _TrackGeekShellState extends State<TrackGeekShell>
     with WidgetsBindingObserver {
-  static const _profileTab = 3;
-  static const _tabScreens = ['/home', '/search', '/notifications', '/profile'];
+  static const _profileTab = 4;
+  static const _idleTimeout = Duration(minutes: 5);
+  static const _tabScreens = [
+    '/home',
+    '/search',
+    '/notifications',
+    '/messages',
+    '/profile',
+  ];
 
   int _tab = 0;
-  final List<GlobalKey> _pageKeys = List.generate(4, (_) => GlobalKey());
+  final List<GlobalKey> _pageKeys = List.generate(5, (_) => GlobalKey());
   int _unread = 0;
   Timer? _poll;
+  Timer? _idle;
+  bool _foreground = true;
   bool _touring = false;
+
+  ChatController get _chat => widget.chat;
 
   @override
   void initState() {
@@ -101,10 +119,19 @@ class _TrackGeekShellState extends State<TrackGeekShell>
     _poll = Timer.periodic(NotificationAlerts.checkInterval, (_) {
       _refreshUnread();
     });
+    _markActive();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _refreshUnread();
+      unawaited(_chat.load());
       _showIntro();
     });
+  }
+
+  void _markActive() {
+    _idle?.cancel();
+    if (!_foreground) return;
+    _chat.socket.setActive(true);
+    _idle = Timer(_idleTimeout, () => _chat.socket.setActive(false));
   }
 
   Future<void> _showIntro() async {
@@ -214,6 +241,7 @@ class _TrackGeekShellState extends State<TrackGeekShell>
   @override
   void dispose() {
     _poll?.cancel();
+    _idle?.cancel();
     TourController.instance.removeListener(_onTourChanged);
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
@@ -221,7 +249,16 @@ class _TrackGeekShellState extends State<TrackGeekShell>
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) _refreshUnread();
+    if (state == AppLifecycleState.resumed) {
+      _foreground = true;
+      _markActive();
+      _refreshUnread();
+      unawaited(_chat.load());
+      return;
+    }
+    _foreground = false;
+    _idle?.cancel();
+    _chat.socket.setActive(false);
   }
 
   Future<void> _refreshUnread() async {
@@ -269,6 +306,7 @@ class _TrackGeekShellState extends State<TrackGeekShell>
           settings: widget.settings,
           auth: widget.session.authService,
           passkeySource: widget.session.passkeySource,
+          onChatPresenceChanged: widget.chat.presence.refreshAll,
         ),
       ),
     );
@@ -303,6 +341,8 @@ class _TrackGeekShellState extends State<TrackGeekShell>
           details: widget.details,
           people: widget.people,
           api: widget.api,
+          chat: widget.chat,
+          reports: widget.reports,
           username: username,
           onOpenSettings: _openSettings,
         ),
@@ -358,96 +398,124 @@ class _TrackGeekShellState extends State<TrackGeekShell>
 
   @override
   Widget build(BuildContext context) {
-    return AdaptiveNavigation(
-      selectedIndex: _tab,
-      onSelected: (index) {
-        if (index == _tab) {
-          (_pageKeys[index].currentState as ScrollableTab?)?.scrollToTop();
-          return;
-        }
-        _selectTab(index);
-      },
-      body: IndexedStack(
-        index: _tab,
-        children: [
-          HomePage(
-            key: _pageKeys[0],
-            progress: widget.progress,
-            details: widget.details,
-            people: widget.people,
-            favorites: widget.favorites,
-            activities: widget.activities,
-            api: widget.api,
-            session: widget.session,
-            onOpenProfile: () => _selectTab(_profileTab),
-            onOpenUserProfile: _openUser,
-            onOpenGenre: _openGenre,
-            onOpenSettings: _openSettings,
+    return Listener(
+      behavior: HitTestBehavior.translucent,
+      onPointerDown: (_) => _markActive(),
+      child: AdaptiveNavigation(
+        selectedIndex: _tab,
+        onSelected: (index) {
+          if (index == _tab) {
+            (_pageKeys[index].currentState as ScrollableTab?)?.scrollToTop();
+            return;
+          }
+          _selectTab(index);
+        },
+        body: IndexedStack(
+          index: _tab,
+          children: [
+            HomePage(
+              key: _pageKeys[0],
+              progress: widget.progress,
+              details: widget.details,
+              people: widget.people,
+              favorites: widget.favorites,
+              activities: widget.activities,
+              api: widget.api,
+              session: widget.session,
+              onOpenProfile: () => _selectTab(_profileTab),
+              onOpenUserProfile: _openUser,
+              onOpenGenre: _openGenre,
+              onOpenSettings: _openSettings,
+            ),
+            SearchPage(
+              key: _pageKeys[1],
+              search: widget.search,
+              details: widget.details,
+              people: widget.people,
+              favorites: widget.favorites,
+              session: widget.session,
+              users: widget.users,
+              genres: widget.genres,
+              api: widget.api,
+              onOpenUser: _openUser,
+              onOpenSettings: _openSettings,
+            ),
+            NotificationsPage(
+              key: _pageKeys[2],
+              notifications: widget.notifications,
+              onOpenUser: _openUser,
+              onOpenMedia: _openMedia,
+              onUnreadChanged: (count) {
+                setState(() => _unread = count);
+                unawaited(NotificationAlerts.markSeen(count));
+              },
+            ),
+            MessagesPage(
+              key: _pageKeys[3],
+              chat: widget.chat,
+              reports: widget.reports,
+              onOpenUser: _openUser,
+            ),
+            ProfilePage(
+              key: _pageKeys[4],
+              session: widget.session,
+              users: widget.users,
+              progress: widget.progress,
+              favorites: widget.favorites,
+              reviews: widget.reviews,
+              lists: widget.lists,
+              comments: widget.comments,
+              games: widget.games,
+              activities: widget.activities,
+              details: widget.details,
+              people: widget.people,
+              api: widget.api,
+              chat: widget.chat,
+              reports: widget.reports,
+              onOpenShop: _openShop,
+              onOpenSettings: _openSettings,
+            ),
+          ],
+        ),
+        destinations: [
+          NavigationDestination(
+            icon: const HugeIcon(icon: HugeIcons.strokeRoundedHome01),
+            label: context.t('app:tabs.home'),
           ),
-          SearchPage(
-            key: _pageKeys[1],
-            search: widget.search,
-            details: widget.details,
-            people: widget.people,
-            favorites: widget.favorites,
-            session: widget.session,
-            users: widget.users,
-            genres: widget.genres,
-            api: widget.api,
-            onOpenUser: _openUser,
-            onOpenSettings: _openSettings,
+          NavigationDestination(
+            icon: const HugeIcon(icon: HugeIcons.strokeRoundedSearch01),
+            label: context.t('app:tabs.search'),
           ),
-          NotificationsPage(
-            key: _pageKeys[2],
-            notifications: widget.notifications,
-            onOpenUser: _openUser,
-            onOpenMedia: _openMedia,
-            onUnreadChanged: (count) {
-              setState(() => _unread = count);
-              unawaited(NotificationAlerts.markSeen(count));
-            },
+          NavigationDestination(
+            icon: Badge(
+              isLabelVisible: _unread > 0,
+              label: Text(_unread.humanizedCount()),
+              child: const HugeIcon(
+                icon: HugeIcons.strokeRoundedNotification01,
+              ),
+            ),
+            label: context.t('common:notifications'),
           ),
-          ProfilePage(
-            key: _pageKeys[3],
-            session: widget.session,
-            users: widget.users,
-            progress: widget.progress,
-            favorites: widget.favorites,
-            reviews: widget.reviews,
-            lists: widget.lists,
-            comments: widget.comments,
-            games: widget.games,
-            activities: widget.activities,
-            details: widget.details,
-            people: widget.people,
-            api: widget.api,
-            onOpenShop: _openShop,
-            onOpenSettings: _openSettings,
+          NavigationDestination(
+            icon: ListenableBuilder(
+              listenable: _chat,
+              builder: (context, _) {
+                final unread = _chat.unreadTotal;
+                return Badge(
+                  isLabelVisible: unread > 0,
+                  label: Text(unread.humanizedCount()),
+                  child: const HugeIcon(icon: HugeIcons.strokeRoundedMessage01),
+                );
+              },
+            ),
+            label: context.t('chat:title'),
+          ),
+          NavigationDestination(
+            icon: const HugeIcon(icon: HugeIcons.strokeRoundedUser),
+            label: context.t('common:profile'),
           ),
         ],
       ),
-      destinations: [
-        NavigationDestination(
-          icon: const HugeIcon(icon: HugeIcons.strokeRoundedHome01),
-          label: context.t('app:tabs.home'),
-        ),
-        NavigationDestination(
-          icon: const HugeIcon(icon: HugeIcons.strokeRoundedSearch01),
-          label: context.t('app:tabs.search'),
-        ),
-        NavigationDestination(
-          icon: Badge(
-            isLabelVisible: _unread > 0,
-            label: Text(_unread.humanizedCount()),
-            child: const HugeIcon(icon: HugeIcons.strokeRoundedNotification01),
-          ),
-          label: context.t('common:notifications'),
-        ),
-        NavigationDestination(
-          icon: const HugeIcon(icon: HugeIcons.strokeRoundedUser),
-          label: context.t('common:profile'),
-        ),
-      ],
     );
   }
 }

@@ -4,9 +4,11 @@ import 'package:hugeicons/hugeicons.dart';
 import 'package:intl/intl.dart';
 
 import '../../l10n/l10n_context.dart';
+import '../../models/presence.dart';
 import '../../models/user_profile.dart';
 import '../../utils/profile_cosmetics.dart';
 import 'user_widgets.dart';
+import '../chat/presence_widgets.dart';
 import '../media/smooth_image.dart';
 import '../../styles/tg_theme.dart';
 import '../../utils/numbers.dart';
@@ -25,6 +27,8 @@ class ProfileHeader extends StatelessWidget {
     this.onEdit,
     this.onOpenFollowers,
     this.onOpenFollowing,
+    this.presence,
+    this.onMessage,
   });
 
   final UserProfile user;
@@ -37,6 +41,8 @@ class ProfileHeader extends StatelessWidget {
   final VoidCallback? onEdit;
   final VoidCallback? onOpenFollowers;
   final VoidCallback? onOpenFollowing;
+  final PresenceState? presence;
+  final VoidCallback? onMessage;
 
   static const _bannerHeight = 120.0;
   static const _avatarSize = 84.0;
@@ -61,7 +67,7 @@ class ProfileHeader extends StatelessWidget {
     final titleLabel = _titleLabel(context);
     final tier = user.tier;
     final hasTier = tier != null && tier.isNotEmpty;
-    final action = isOwner
+    final followAction = isOwner
         ? FilledButton.tonalIcon(
             onPressed: onEdit,
             icon: const HugeIcon(
@@ -83,6 +89,24 @@ class ProfileHeader extends StatelessWidget {
                   label: Text(context.t('user:follow')),
                 ))
         : null;
+    final message = onMessage;
+    final action = message == null || followAction == null
+        ? followAction
+        : Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              IconButton.filledTonal(
+                onPressed: message,
+                tooltip: context.t('chat:message'),
+                icon: const HugeIcon(
+                  icon: HugeIcons.strokeRoundedMessage01,
+                  size: 18,
+                ),
+              ),
+              const SizedBox(width: 8),
+              followAction,
+            ],
+          );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -144,6 +168,11 @@ class ProfileHeader extends StatelessWidget {
                     size: _avatarSize - 8,
                   ),
                 ),
+              ),
+              Positioned(
+                left: 16 + _avatarSize - 22,
+                bottom: 4,
+                child: PresenceDot(state: presence, size: 18),
               ),
               if (action != null)
                 Positioned(right: 16, bottom: 4, child: action),
@@ -214,6 +243,10 @@ class ProfileHeader extends StatelessWidget {
                   ],
                 ],
               ),
+              if (presenceText(context, presence) != null) ...[
+                const SizedBox(height: 2),
+                PresenceLabel(state: presence),
+              ],
               const SizedBox(height: 12),
               Wrap(
                 spacing: 8,
