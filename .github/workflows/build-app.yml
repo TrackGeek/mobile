@@ -125,7 +125,7 @@ jobs:
         uses: softprops/action-gh-release@v3
         with:
           tag_name: ${{ needs.check-version.outputs.tag }}
-          name: TrackGeek ${{ needs.check-version.outputs.tag }}
+          name: ${{ needs.check-version.outputs.tag }}
           generate_release_notes: true
           fail_on_unmatched_files: true
           files: ${{ env.APK_FILE }}
